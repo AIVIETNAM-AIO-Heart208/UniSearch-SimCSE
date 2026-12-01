@@ -1,6 +1,6 @@
 # Kết quả D1-test
 
-Lượt chạy ngày 25/11/2026 dùng 759 câu ViRHE4QA thuộc 238 đoạn đáp án. Cả ba phương pháp tìm trên cùng corpus gồm 297 đoạn nguồn, chia thành 955 chunk bằng tokenizer của checkpoint đã ghim. Nhóm đoạn đáp án của D1-test tách biệt với D1-dev.
+Lượt chạy ngày 25/11/2026 dùng 759 câu ViRHE4QA thuộc 238 đoạn đáp án. Cả ba phương pháp tìm trên cùng corpus gồm 297 đoạn nguồn, chia thành 955 chunk bằng tokenizer của checkpoint đã ghim. D1-dev và D1-test tách biệt theo ID đoạn đáp án. Sau chuẩn hóa Unicode NFC và gộp khoảng trắng, cùng một nội dung dưới hai ID khác nhau là đáp án của 5 câu dev và câu test `2384`.
 
 Hybrid dùng `--weight 0.6` cho BM25. Cảnh báo dùng `--threshold 0.6201629042625427` trên cosine của chunk trích dẫn ở kết quả đầu tiên. Cả hai giá trị lấy từ [cấu hình chốt trên D1-dev](../D1-dev-tuning/handoff.md).
 

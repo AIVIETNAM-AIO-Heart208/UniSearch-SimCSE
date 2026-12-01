@@ -62,12 +62,16 @@ distributed with ViRE~\cite{nguyen-quan-2026-works}.
 % Counts and split provenance: outputs/d1-test/inputs/split.json.
 After removing 17 exact duplicate questions from 1,000 rows, we retained
 983 questions, each linked to one reference passage. We split the questions
-by reference passage with seed 42. D1-dev contains 224 questions linked to
-59 distinct passages, and D1-test contains 759 questions linked to 238
-distinct passages. The two splits have disjoint sets of reference passages
-and share the same searchable corpus of 297 passages. We assigned all four
-questions in the group containing query 9542 to D1-dev because that query
-appears as an example in Section~\ref{sec:intro}.
+by reference passage ID with seed 42. D1-dev contains 224 questions linked to
+59 distinct IDs, and D1-test contains 759 questions linked to 238 distinct IDs.
+The splits have disjoint reference IDs and share a searchable corpus of 297
+passage IDs. After Unicode NFC and whitespace normalization, the corpus
+contains 294 distinct texts. One text is referenced under different IDs by
+five development questions and one test question (2384), which limits
+claims about generalization to unseen reference texts. No normalized question
+text occurs in both splits. We assigned all four questions in the group
+containing query 9542 to D1-dev because that query appears as an example in
+Section~\ref{sec:intro}.
 
 We used the supervised SimCSE-VN checkpoint released by VoVanPhuc
 (\texttt{VoVanPhuc/sup-SimCSE-}\allowbreak\texttt{VietNamese-phobert-base})

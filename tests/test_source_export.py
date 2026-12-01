@@ -39,6 +39,22 @@ def test_export_corpus_stays_in_generated_directories(tmp_path, monkeypatch):
         checked_corpus_output(tmp_path, Path("../outside"))
 
 
+def test_export_corpus_uses_its_own_output_rules_inside_another_repo(tmp_path, monkeypatch):
+    scripts = Path(__file__).resolve().parents[1] / "experiments/external_dataset"
+    monkeypatch.syspath_prepend(str(scripts))
+    from run_retrieval import checked_corpus_output
+
+    subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
+    (tmp_path / ".gitignore").write_text("/source/\n", encoding="utf-8")
+    source = tmp_path / "source"
+    source.mkdir()
+
+    for output in (Path("data/processed/rebuilt"), Path("outputs/rebuilt")):
+        assert checked_corpus_output(source, output) == source / output
+    with pytest.raises(ValueError, match="Git-ignored"):
+        checked_corpus_output(source, Path("outputs/../data/raw"))
+
+
 @pytest.mark.parametrize("prepared", [False, True])
 def test_submission_verifies_members_and_rejects_modified_ones(tmp_path, prepared, monkeypatch):
     from tools import package_submission

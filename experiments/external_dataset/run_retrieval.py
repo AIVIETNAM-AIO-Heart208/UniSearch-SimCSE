@@ -25,7 +25,7 @@ def checked_corpus_output(root, output):
         relative_file = corpus_file.relative_to(root).as_posix()
     except ValueError as exc:
         raise ValueError("HCMUS output must be inside the repository") from exc
-    if not any((parent / ".git").exists() for parent in (root, *root.parents)):
+    if not (root / ".git").exists():
         # The source distribution has no Git metadata. Only write generated data
         # within the same two project output trees used by the documented commands.
         if (not relative_dir.startswith(("data/processed/", "outputs/"))

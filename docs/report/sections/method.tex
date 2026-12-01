@@ -30,8 +30,9 @@ Spearman correlation of only 56.70~\cite{gao-etal-2021-simcse}.
 SimCSE fine-tunes all weights of a pretrained BERT or
 RoBERTa~\cite{liu2019robertarobustlyoptimizedbert} encoder with a contrastive
 objective. Each sentence $x_i$ in a batch is paired with a positive $x_i^+$,
-and the other sentences in the same batch act as negatives. The two settings
-differ only in how positives (and, optionally, hard negatives) are obtained.
+and the other sentences in the same batch act as negatives. For the contrastive
+objective, the main difference is how each setting constructs positive pairs
+and whether it uses hard negatives.
 \emph{Unsupervised} SimCSE uses the same sentence twice and relies on dropout
 noise. \emph{Supervised} SimCSE uses sentence pairs from natural language
 inference (NLI) data.
@@ -148,8 +149,9 @@ sentences are close (Section~\ref{sec:method-theory}). With $\tau=0.05$ the
 logits are $16$, $14$ and $12$. The softmax gives the positive a probability
 of $0.87$, and Eq.~\eqref{eq:unsup} gives $\ell_1=0.143$. With $\tau=1$ the
 same cosines give the positive a probability of only $0.37$, close to the
-uniform $1/3$, and $\ell_1=1.002$. A small $\tau$ therefore sharpens the
-softmax, so that small cosine gaps decide which candidate wins. Minimising
+uniform $1/3$, and $\ell_1=1.002$. For fixed cosine scores, lowering the
+positive temperature $\tau$ preserves the candidate ranking and makes the
+softmax distribution more concentrated. Minimising
 $\ell_1$ pulls the two copies of $x_1$ together and pushes the other sentences
 away.
 
@@ -386,8 +388,9 @@ BM25 captures exact terms, numbers and abbreviations, and the encoder captures
 paraphrases. The weight $\lambda\in[0,1]$ is the only fitted parameter of the
 ranking. We selected $\lambda=0.6$ on D1-dev (Section~\ref{sec:setup}).
 % Selected configuration: experiments/external_dataset/results/D1-dev-tuning/summary.json.
-The system returns the top three results, each an
-article with an excerpt and its source document. For BM25 or dense retrieval
+The HCMUS interface groups ranked articles into topics and displays up to
+three topics. The D1 interface displays up to three ranked source passages.
+For BM25 or dense retrieval
 we quote the chunk with the highest score for that method. For hybrid retrieval
 with $0<\lambda<1$, we apply each method's article-level min--max transform to
 every chunk in the article and quote the chunk with the largest weighted sum.
@@ -399,7 +402,8 @@ A general search shows the newer edition first. Two editions can cover the same 
 and still prescribe different rules. For general graduation eligibility queries,
 the HCMUS interface checks each edition for a unique numbered clause that
 introduces the eligibility list. If found, it promotes that article and
-opens the cited list directly. Other questions use the usual ranking.
+selects the cited clause after scoring in both the main and BM25 tabs.
+The main tab opens the cited list directly. Other questions use the usual ranking.
 
 \textbf{Low-confidence warning.} Let $c^\star$ be the best chunk of the
 top-ranked article before topic grouping in the original evaluation.
