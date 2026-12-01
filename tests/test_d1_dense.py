@@ -46,6 +46,84 @@ def test_run_jsonl_uses_lf(tmp_path: Path) -> None:
     assert output.read_bytes() == b'{"qid": "q1"}\n{"qid": "q2"}\n'
 
 
+@pytest.mark.parametrize("directory", [False, True])
+def test_dense_runner_rejects_existing_output_before_loading_inputs(tmp_path, monkeypatch, capsys, directory):
+    from experiments.external_dataset import run_dense_dev
+
+    output = tmp_path / "existing"
+    if directory:
+        output.mkdir()
+    sentinel = output / "metrics.json" if directory else output
+    sentinel.write_bytes(b"preserve this experiment")
+    monkeypatch.setattr(sys, "argv", ["run_dense_dev", "--model-path", str(tmp_path / "missing-model"),
+                                    "--data", str(tmp_path / "missing-data"), "--output", str(output)])
+
+    with pytest.raises(SystemExit) as exc:
+        run_dense_dev.main()
+
+    assert exc.value.code == 2
+    assert "Use a new output directory" in capsys.readouterr().err
+    assert sentinel.read_bytes() == b"preserve this experiment"
+
+
+@pytest.mark.parametrize("fail_metadata", [False, True])
+def test_dense_runner_keeps_its_corpus_and_publishes_only_complete_runs(tmp_path, monkeypatch, fail_metadata):
+    import numpy as np
+    from experiments.external_dataset import run_dense_dev
+
+    class Encoder:
+        def __init__(self, *args):
+            pass
+
+        def count_tokens(self, text):
+            return len(text.split()) + 2
+
+        def encode(self, texts, batch_size):
+            return np.tile(np.array([[1.0, 0.0]], dtype=np.float32), (len(texts), 1))
+
+    data = tmp_path / "data"
+    corpus = [source_record(f"Article {i} body") for i in range(25)]
+    gold = min(row["article_id"] for row in corpus)
+    run_dense_dev.write_rows(data / "corpus.jsonl", corpus)
+    run_dense_dev.write_rows(data / "queries.jsonl", [
+        {"qid": qid, "question": "example question", "gold_article_ids": [gold],
+         "source": "virhe4qa", "split": "dev", "in_scope": True}
+        for qid in ("9542", "9512", "9538", "9539")
+    ])
+    (data / "split.json").write_text(json.dumps({"dev": {"queries": 4}, "contexts": 25}), encoding="utf-8")
+    shared = data / "dense/corpus.jsonl"
+    shared.parent.mkdir()
+    shared.write_bytes(b"preserve the earlier corpus")
+    output = tmp_path / "new-run"
+    monkeypatch.setattr(sys, "argv", ["run_dense_dev", "--model-path", "unused",
+                                    "--data", str(data), "--output", str(output)])
+    monkeypatch.setattr(run_dense_dev, "SimCSEEncoder", Encoder)
+    monkeypatch.setattr(run_dense_dev, "verify_snapshot", lambda path: {"model.safetensors": "fake"})
+    monkeypatch.setattr(run_dense_dev, "base_commit", lambda: "a" * 40)
+
+    def package_version(name):
+        if fail_metadata:
+            raise RuntimeError("metadata unavailable")
+        return "test"
+
+    monkeypatch.setattr(run_dense_dev, "version", package_version)
+    if fail_metadata:
+        with pytest.raises(RuntimeError, match="metadata unavailable"):
+            run_dense_dev.main()
+        assert not output.exists()
+    else:
+        run_dense_dev.main()
+        summary = json.loads((output / "metrics.json").read_bytes())
+        chunk_file = output / "inputs/corpus.jsonl"
+        assert summary["corpus"] == {"path": chunk_file.as_posix(), "sha256": sha256(chunk_file.read_bytes()).hexdigest()}
+        assert len(run_dense_dev.read_rows(chunk_file)) == 25
+        rankings = run_dense_dev.read_rows(output / "runs/dense.jsonl")
+        assert len(rankings) == 4 and all(row["ranked"][0][0] == gold for row in rankings)
+        assert summary["metrics"] == {"hit_at_1": 1.0, "hit_at_3": 1.0, "mrr_at_10": 1.0}
+    assert shared.read_bytes() == b"preserve the earlier corpus"
+    assert {path.name for path in tmp_path.iterdir()} == ({"data"} if fail_metadata else {"data", "new-run"})
+
+
 def test_d1_dev_manifest_hashes_match_rankings() -> None:
     root = Path(__file__).resolve().parents[1]
     manifest_path = root / "experiments/external_dataset/results/D1-dev-retrieval-check/manifest.json"

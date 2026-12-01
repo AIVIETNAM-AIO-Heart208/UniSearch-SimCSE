@@ -78,7 +78,8 @@
 - [x] **Huy** — Công bố bộ D2 theo D-18 trong thư mục Drive riêng. Ngày 26/11 đã tải thử ẩn danh và kiểm SHA-256. [Link dùng trong bài nộp](../data/d2/README.md#bộ-d2-công-khai)
 - [x] **Codex** đã chuẩn bị slide có ghi chú, bản PDF xem trước và ảnh gốc để Minh quay video, đồng thời kiểm đường dẫn tải từ Drive. [Nội dung tư liệu](README.md#báo-cáo-và-video)
 - [x] **Codex** đã dựng PDF, chạy kiểm thử và chuẩn bị hồ sơ mã nguồn cùng dữ liệu trong `Ho-so-cho-video.zip`. [Lệnh đối chiếu](README.md#báo-cáo-và-video)
-- [ ] **Minh** quay video trình diễn ứng dụng trên cấu hình đã đánh giá, tối đa 30 phút.
+- [x] **Codex** rà lại workspace ngày 01/12 trên commit nền `b97dcae`: sửa lệnh D1 ghi đè kết quả, đối chiếu số liệu đã lưu, kiểm Chrome và đồng bộ mô tả giới hạn dữ liệu. [Checklist và bằng chứng](reviews/workspace.md#kiểm-tra-ngày-01122026)
+- [ ] **Minh** cập nhật nhánh `main` từ GitHub sau lượt rà soát ngày 01/12 rồi mới quay video trình diễn ứng dụng trên cấu hình đã đánh giá, tối đa 30 phút. [Hướng dẫn bàn giao](README.md#báo-cáo-và-video)
 - [ ] **Codex** thêm bản ghi của Minh, kiểm gói cuối `[Group14].zip`. Theo quy cách môn học, một đại diện nhóm nộp Moodle trước 23:59 ngày 11/12/2026.
 
 ## Kiểm thử ngoại tuyến đã hoàn thành

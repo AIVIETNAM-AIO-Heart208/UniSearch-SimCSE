@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-01",
+  "agent": "Codex",
+  "base_commit": "b97dcae28da6cede8aaddc60d8daa19c364b8065",
+  "scope": "Saved artifacts only; no retraining, inference rerun, label changes or test-set tuning.",
+  "d1": {
+    "passages": 297,
+    "chunks": 955,
+    "dev_queries": 224,
+    "test_queries": 759,
+    "normalized_distinct_passages": 294,
+    "shared_normalized_text": [
+      {
+        "dev": [
+          "2323",
+          "2334",
+          "2356",
+          "2382",
+          "2419"
+        ],
+        "test": [
+          "2384"
+        ]
+      }
+    ],
+    "published_dev_runs_verified": 3,
+    "published_test_runs_verified": 3,
+    "independent_metrics_and_paired_intervals": true,
+    "development_weights_replayed": 11,
+    "risk_coverage_points_recomputed": 759
+  },
+  "d2": {
+    "articles": 51,
+    "topics": 26,
+    "chunks": 273,
+    "queries": 106,
+    "in_scope": 86,
+    "independent_article_topic_metrics_and_paired_intervals": true,
+    "transcription_and_source_hashes_checked": true
+  },
+  "e4": {
+    "methods": 3,
+    "samples_per_method": 60,
+    "all_p50_p95_recomputed": true
+  },
+  "r1_r3": {
+    "seven_task_means_checked": true
+  },
+  "checkpoint_files_verified": 7,
+  "authenticated_artifacts": {
+    "outputs/d1-test/inputs/corpus.jsonl": "6a1bc351060f33c60beb0bb7923b1a9ca67c0d0e8b1f765f75478ab23ff696fc",
+    "outputs/d1-test/inputs/queries.jsonl": "041e5d0beea63f78fd8d6f95a03ca4dfa30e2cc8758fbbe8d1d059233a69c851",
+    "outputs/d1-test/inputs/split.json": "85ff81154f5fd9c04d93d8cb2df011772d5bf62177b491cc38cd2fe8ae251c22",
+    "outputs/d1-test/retrieval/runs/bm25.jsonl": "9c79789e0ab476979b92be8fd7405831a26908eaff24257dac39d6a08896966f",
+    "outputs/d1-test/retrieval/runs/dense.jsonl": "bca2eb191b2600923c57701cd4bf627fd08463d99a0bead96b784007d47e3fdc",
+    "outputs/d1-test/retrieval/runs/hybrid.jsonl": "e8cebcdbd47eab38913d43a15c5451c7ed441aadb7790d4554bbbfedf730c6de",
+    "experiments/external_dataset/results/D1-dev-retrieval-check/runs/bm25.jsonl": "e9d0a76e5f33c1a0b3b5ecc6a4e358ff4c9c8c3113d004cc8d7bb75f74b76fab",
+    "experiments/external_dataset/results/D1-dev-retrieval-check/../D1-dev/runs/dense.jsonl": "6e07e3fd5a1c8f171a7968f0a9558217332fe943a08d6dd940dd06dfbc28568b",
+    "experiments/external_dataset/results/D1-dev-retrieval-check/runs/hybrid.jsonl": "14f6f32e00074460b618e4ae8304ffd5ca220e2f0997826ffa808ef41c0ce658",
+    "outputs/d1-dev-tuning/scores.npz": "8c5130c7209b605aaa575379e8c066477087e199b10d324548c42da67f6baa3f",
+    "outputs/d1-dev-tuning/selected.jsonl": "6c02ca8504f29a919e7d767d0ef35dde7606d6b5f2fe1da7711cef3031e55e9c",
+    "experiments/external_dataset/results/D1-dev-tuning/summary.json": "f8f90b47af945fff0ff468f60e135b60f9495eadc32657bdb1a76009a09a17f2",
+    "data/d2/article_map.tsv": "01857aaaa856251511dc9737724431a5682d1281ebc1b8afd92a86ed01b26fa1",
+    "data/d2/queries_d2.jsonl": "afe5f0f868123b690c275dc411ecd338c238fead8b36baccdedbad33edf231b3",
+    "data/processed/d2/corpus.jsonl": "c0597378bbc9699dbdc6ee073857b796a9e118ff70e59523e5d2a41f09b9e1e1",
+    "outputs/d2-test/summary.json": "6d730b10f98fd95c188f66417ac5f31c993981007b64f3efce1df4a5897a9167",
+    "outputs/d2-test/runs/bm25.jsonl": "5e0fc1cca4740c67fb17dca454386a047233168194a80772f0add1c791753937",
+    "outputs/d2-test/runs/dense.jsonl": "7251571ce9b9631fa31f2de00cc88f423fc27ef48c9291dba3c13af61d1a2fd4",
+    "outputs/d2-test/runs/hybrid.jsonl": "ca494fda81b41ddb08369ff6450678743b4ac39af2cd177f40dd883aa2681673"
+  },
+  "validation": {
+    "python": "3.11.9",
+    "torch": "2.5.1",
+    "gradio": "5.49.1",
+    "test_command": "python -X utf8 -m pytest tests -q -rs",
+    "tests": {
+      "passed": 846,
+      "skipped": 0,
+      "warnings": 8,
+      "seconds": 88.52
+    },
+    "regression_baseline": {
+      "failed": 4,
+      "source": "b97dcae28da6cede8aaddc60d8daa19c364b8065:experiments/external_dataset/run_dense_dev.py"
+    },
+    "regression_fixed": {
+      "passed": 4
+    },
+    "tested_source_sha256": {
+      "experiments/external_dataset/run_dense_dev.py": "dedbdf2d22a24d2e24ba8d73f3c3c03b95d2ed7861e7e31a716db7f682535147",
+      "tests/test_d1_dense.py": "51ac0228839885598e27c9696a7408a594f13b542c5ca5b5a93a8c383cd7104f"
+    },
+    "real_model_smoke": {
+      "contexts": 25,
+      "chunks": 73,
+      "dev_queries": 3,
+      "metrics": "Not used as quality evidence"
+    },
+    "browser": {
+      "hcmus_and_d1": [
+        [
+          1440,
+          960
+        ],
+        [
+          320,
+          740
+        ]
+      ],
+      "screenshots": 32
+    },
+    "offline_cohort_prototypes": {
+      "widths": [
+        1440,
+        390,
+        320
+      ],
+      "assigned_journeys_each_width": 6,
+      "paired_results_each_width": 16
+    },
+    "pdf": {
+      "pages": 12,
+      "warnings": 0,
+      "todo": 0,
+      "rendered_pages_reviewed": 12
+    },
+    "source_export": {
+      "focused_tests_passed": 27,
+      "markdown_files": 25,
+      "markdown_problems": 0,
+      "prepared_members_verified": 171,
+      "packaged_source_and_pdf_match_workspace": true,
+      "browser_hcmus": [
+        [
+          1440,
+          960
+        ],
+        [
+          320,
+          740
+        ]
+      ]
+    },
+    "remaining_limits": [
+      "Final recording is still pending from Minh.",
+      "Historical model inference and latency samples were checked from saved outputs rather than rerun in full.",
+      "External Drive permissions and every external PDF URL were not refreshed in this local audit.",
+      "Pinned Gradio emits eight third-party deprecation warnings."
+    ]
+  }
+}

@@ -2,7 +2,7 @@
 
 Đồ án nghiên cứu **SimCSE** và xây dựng trợ lý tra cứu quy chế học vụ tiếng Việt theo **Option 1 – Practical Application**. Nhóm đã so sánh BM25, SimCSE-VN và truy hồi lai trên [D1-test](experiments/external_dataset/results/E1/d1-test.md) và [D2-test quy chế HCMUS](experiments/application/results/D2/d2-test.md). Tiến độ và phân công được theo dõi trong [checklist đồ án](docs/PLAN.md).
 
-**Bài nộp Nhóm 14.** Hồ sơ chờ video đã có PDF, mã nguồn và corpus HCMUS. Minh phụ trách bản ghi chính thức. [Cách đóng gói và kiểm video](docs/README.md#báo-cáo-và-video) · [Checklist rà soát ứng dụng và hồ sơ](docs/reviews/workspace.md#kiểm-tra-ngày-27112026)
+**Bài nộp Nhóm 14.** Hồ sơ chờ video đã có PDF, mã nguồn và corpus HCMUS. Minh phụ trách bản ghi chính thức. [Cách đóng gói và kiểm video](docs/README.md#báo-cáo-và-video) · [Checklist rà soát ứng dụng và hồ sơ ngày 01/12](docs/reviews/workspace.md#kiểm-tra-ngày-01122026)
 
 ## Bản đồ repo
 

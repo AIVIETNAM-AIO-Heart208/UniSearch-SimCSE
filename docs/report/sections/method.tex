@@ -362,8 +362,10 @@ scanned PDF. Its indexed text is a transcription of the scan made with ChatGPT,
 which we first cleaned in two passes and compared with the scan's OCR layer.
 We then checked discrepancies against images of the signed regulation and
 corrected substantive differences, including the threshold for dismissal
-after consecutive academic warnings. The interface identifies the indexed
-text as a transcription. Text is normalised to
+after consecutive academic warnings. The data documentation credits ChatGPT
+and describes the team's corrections; the interface links to the original decision.
+% Provenance and display: data/d2/README.md; apps/README.md; apps/app.py.
+Text is normalised to
 Unicode NFC, tone-mark placement is unified (e.g.\ \emph{khoá} and \emph{khóa}),
 and words are segmented with pyvi, which the PhoBERT vocabulary requires. The
 same function is applied to queries, so that index and queries are always

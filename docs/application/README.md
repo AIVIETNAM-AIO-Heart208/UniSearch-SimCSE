@@ -9,7 +9,7 @@
 > Đã chạy sáu lượt mô phỏng và sửa liên kết PDF cho nhiệm vụ tra cứu chung. [Kết quả hai mẫu chọn khóa](../../experiments/application/results/cohort-walkthrough/comparison.md) · [Gói mô phỏng](../../experiments/application/README.md#mô-phỏng-hai-cách-chọn-khóa)
 > Đã kiểm chéo và đưa ví dụ của [E5 D1-test](../../experiments/application/results/E5/d1-test.md) và [E5 D2-test](../../experiments/application/results/E5/d2-test.md) vào báo cáo. [Bộ D2 công khai dùng trong bài nộp](../../data/d2/README.md#bộ-d2-công-khai) đã tải được ẩn danh. Xem [trạng thái và việc tiếp theo](PROJECT.md#1-current-status).
 > Demo cục bộ có [chế độ tra cứu ViRHE4QA](../../apps/README.md#tra-cứu-virhe4qa). Sinh viên chọn khóa ở HCMUS hoặc hệ đào tạo ở UIT trước khi hỏi. Mọi kết quả D1 cho biết văn bản UIT và dòng nguồn. HCMUS là chế độ mặc định và mở danh sách điều kiện tốt nghiệp theo khóa tuyển sinh. Cả hai nguồn có [điểm xếp hạng trên thẻ và lời giải thích cho từng đoạn](../../apps/README.md#trích-đoạn-trên-giao-diện).
-> Lượt rà ngày 27/11 kiểm cả hai nguồn khi gửi lỗi, chuyển tab bằng bàn phím và mở đoạn chỉ khớp tiêu đề. Hồ sơ chờ video đã có PDF và mã nguồn. [Kết quả rà soát](../reviews/workspace.md#kiểm-tra-ngày-27112026) · [Hướng dẫn bàn giao bản ghi](../README.md#báo-cáo-và-video)
+> Lượt rà ngày 01/12 kiểm lại hai nguồn trên Chrome, bảo vệ kết quả D1 khi chạy lại và đồng bộ giới hạn D1 trong tài liệu. Hồ sơ chờ video có PDF và mã nguồn; bản ghi chính thức còn chờ Minh. [Kết quả rà soát](../reviews/workspace.md#kiểm-tra-ngày-01122026) · [Hướng dẫn bàn giao bản ghi](../README.md#báo-cáo-và-video)
 
 ## Thành viên
 

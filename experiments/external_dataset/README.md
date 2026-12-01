@@ -17,6 +17,8 @@ Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/longstnguy
 & $d1Python experiments/external_dataset/run_dense_dev.py --model-path outputs/d1-model --output outputs/d1-rerun
 ```
 
+`run_dense_dev.py` yêu cầu `--output` chưa tồn tại. Mỗi lượt giữ corpus tại `inputs/corpus.jsonl`, xếp hạng tại `runs/dense.jsonl` và cấu hình tại `metrics.json` trong thư mục này; trường `corpus` ghi đường dẫn và SHA-256 của corpus. Script chỉ công bố thư mục khi đã đọc lại và kiểm kết quả, không ghi đè corpus của lượt trước trong `data/processed/d1/dense/`. Để dùng corpus của lượt mới trong demo, thêm `--d1-corpus outputs/d1-rerun/inputs/corpus.jsonl` khi mở app.
+
 Model và tokenizer cùng lấy tại [revision 608779b](https://huggingface.co/VoVanPhuc/sup-SimCSE-VietNamese-phobert-base/tree/608779b86741a8acd8c8d38132974ff04086b138). Model card dùng `pooler_output`. Transformers báo hai tensor `mlp.dense.*` dư khi nạp checkpoint vào `RobertaModel`.
 
 Để kiểm tra công thức bằng các thứ hạng đã biết và kiểm tra MaxP, cài `pytest` rồi chạy `python -m pytest -q tests/test_d1_dense.py tests/test_stats.py`.
@@ -27,7 +29,7 @@ Mở [manifest D1-dev](results/D1-dev-retrieval-check/manifest.json) để xem c
 
 Bộ xuất JSONL ghi xuống dòng LF theo `.gitattributes`. Manifest ghi SHA-256 của các file LF trong Git. Trường `verification.ranking_sha256` trong [kết quả Dense](results/D1-dev/metrics.json) ghi SHA-256 của đầu ra CRLF dùng trong lần đối chiếu ban đầu trên Windows.
 
-Sau khi chuẩn bị `data/processed/d1/` bằng `prepare_virhe4qa.py`, chạy từ gốc repo để tính lại chỉ số, đối chiếu SHA-256, ID và thứ tự. Nếu đã có file chunk từ Phase 2, thêm `--chunks data/processed/d1/dense/corpus.jsonl` để kiểm tra từng ID với catalog.
+Sau khi chuẩn bị `data/processed/d1/` bằng `prepare_virhe4qa.py`, chạy từ gốc repo để tính lại chỉ số, đối chiếu SHA-256, ID và thứ tự. Với lượt mới ở trên, thêm `--chunks outputs/d1-rerun/inputs/corpus.jsonl` để kiểm từng ID với catalog; corpus cũ của Phase 2 vẫn dùng được nếu đối chiếu đúng phiên bản.
 
 ```powershell
 $env:PYTHONPATH = 'src'
@@ -40,7 +42,7 @@ Dùng môi trường D1 ở trên và cài thêm các phần phụ thuộc truy 
 
 ```powershell
 & $d1Python -m pip install -e ".[retrieval,evaluation]"
-& $d1Python experiments/external_dataset/run_retrieval.py run --corpus d1 --chunks data/processed/d1/dense/corpus.jsonl --queries data/processed/d1/queries.jsonl --split dev --methods bm25 dense hybrid --weight 0.5 --model-path outputs/d1-model --output outputs/d1-dev-check
+& $d1Python experiments/external_dataset/run_retrieval.py run --corpus d1 --chunks outputs/d1-rerun/inputs/corpus.jsonl --queries data/processed/d1/queries.jsonl --split dev --methods bm25 dense hybrid --weight 0.5 --model-path outputs/d1-model --output outputs/d1-dev-check
 ```
 
 `--weight` là trọng số BM25. Lần kiểm tra trên 224 câu dùng `0.5`. Mỗi run lưu top 20 Điều. Bảng dưới dùng thang 0–1. Run dense trùng SHA-256 với run Phase 2 đã lưu.
@@ -118,7 +120,7 @@ $hybridWeight = '0.6'
 ## Đầu ra và giao thức
 
 - `data/processed/d1/corpus.jsonl` giữ nguyên văn từng đoạn nguồn. `queries.jsonl` giữ qid gốc và mã đoạn đúng. `split.json` ghi nguồn, SHA-256, seed, 17 dòng lặp đã bỏ và số câu theo split. Bốn câu có qid `9512`, `9538`, `9539`, `9542` thuộc cùng nhóm dev.
-- `data/processed/d1/dense/corpus.jsonl` lưu các chunk có offset ký tự tính trên từng context gốc. Script chuẩn hóa Unicode và dấu thanh, tách từ bằng pyvi, rồi chia cửa sổ có phần giao tối đa 24 từ gốc cho các đoạn dài. Mỗi đầu vào có tối đa 256 token kể cả token đặc biệt.
+- `inputs/corpus.jsonl` của mỗi lượt `run_dense_dev.py` lưu các chunk có offset ký tự tính trên từng context gốc. Các kết quả Phase 2 cũ tham chiếu `data/processed/d1/dense/corpus.jsonl`. Script chuẩn hóa Unicode và dấu thanh, tách từ bằng pyvi, rồi chia cửa sổ có phần giao tối đa 24 từ gốc cho các đoạn dài. Mỗi đầu vào có tối đa 256 token kể cả token đặc biệt.
 - [Xếp hạng D1-dev](results/D1-dev/runs/dense.jsonl) lưu top 20 đoạn nguồn phân biệt mỗi câu. NumPy tính cosine trên vector L2, rồi MaxP lấy điểm cao nhất trên các chunk của từng đoạn nguồn. Nếu bằng điểm, ưu tiên mã tăng dần.
 - [Bảng điểm và cấu hình thực chạy](results/D1-dev/metrics.json) ghi Hit@1, Hit@3 và MRR@10 theo thang 0–1. Ví dụ trong trường `example` chỉ ra qid, đoạn đúng, hạng và offset để đối chiếu với corpus. Script tính lại điểm từ file run đã lưu.
 

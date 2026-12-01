@@ -47,6 +47,7 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 - [x] Giải thích kết quả ngay dưới đoạn trích ở cả HCMUS và UIT theo D-38.
 - [x] Hiện điểm của Điều quyết định thứ hạng và đánh dấu khoản ưu tiên theo khóa ở tiêu đề thẻ theo D-39.
 - [x] Rà luồng chuyển nguồn, thử lại sau lỗi, đọc tiêu đề UIT và kiểm video trong hồ sơ nộp. [Checklist ngày 27/11](../reviews/workspace.md#kiểm-tra-ngày-27112026)
+- [x] Rà lại workspace tại `b97dcae` ngày 01/12: bảo vệ kết quả D1 khi chạy lại, đồng bộ giới hạn chia D1 và báo cáo, kiểm Chrome hai nguồn và đối chiếu lại số liệu đã lưu. [Checklist và hồ sơ kiểm](../reviews/workspace.md#kiểm-tra-ngày-01122026)
 
 - [x] Chuẩn bị split D1 theo nhóm đoạn nguồn và lưu xếp hạng SimCSE-VN trên D1-dev. Xem cấu hình, điểm và file kết quả ở [§6.7](#67-bảng-theo-dõi-kết-quả).
 - [x] Kiểm thử khoảng tin cậy cho chênh lệch giữa hai phương pháp và phép đo cảnh báo bằng ví dụ tính tay. Giao diện dùng với xếp hạng ở [§5.4](#54-interface--định-dạng-dữ-liệu).
@@ -430,6 +431,7 @@ Phiếu phát triển HCMUS có thêm vị trí từng đoạn đã đối chi�
 | `src/simcse_lab/evaluation/metrics.py` | D1: câu hỏi + xếp hạng → Hit@1, Hit@3, MRR@10 | Minh | Đã có |
 | [`src/simcse_lab/evaluation/stats.py`](../../src/simcse_lab/evaluation/stats.py) | Câu hỏi và xếp hạng theo `qid`. Tính CI theo cặp, chọn θ trên D1-dev và đánh giá cảnh báo. Đã kiểm bằng [ví dụ tính tay](../../tests/test_stats.py) | Huy | Đã có |
 | `experiments/external_dataset/` | Chạy 3 phương pháp trên D1 (Minh); chọn λ, θ trên D1-dev (Huy) → `results/` | Minh, Huy | Mới |
+| [`experiments/external_dataset/run_dense_dev.py`](../../experiments/external_dataset/run_dense_dev.py) | D1 đã chuẩn bị và checkpoint → thư mục mới chứa `inputs/corpus.jsonl`, `runs/dense.jsonl`, `metrics.json` và SHA-256 corpus; chỉ công bố sau khi kiểm kết quả. Không thay corpus của lượt khác. [Lệnh](../../experiments/external_dataset/README.md#chạy-từ-thư-mục-gốc-bằng-powershell) | Minh | Đã có |
 | [`experiments/external_dataset/evaluate_d1_test.py`](../../experiments/external_dataset/evaluate_d1_test.py) | CSV, checkpoint và cấu hình đã chốt → corpus D1, xếp hạng D1-test, chỉ số, CI theo cặp và độ bao phủ | Huy | Đã có |
 | [`experiments/external_dataset/plot_d1_risk_coverage.py`](../../experiments/external_dataset/plot_d1_risk_coverage.py) | Xếp hạng Hybrid và nhãn D1-test đã lưu → điểm đường cong và hình risk–coverage tại cấu hình đã chốt | Huy | Đã có |
 | `experiments/application/` | So sánh trên D1-test và D2, phân tích lỗi (Huy); đo latency (Minh) → `results/` | Huy, Minh | Mới |
@@ -511,7 +513,7 @@ Cách tạo [corpus D2 từ hai quy chế](../../data/d2/README.md#file) và quy
 **D1**
 
 - Corpus là 297 context, mỗi context một `article_id`. Trong 1.000 dòng nguồn, có 17 dòng câu hỏi trùng nguyên văn. Sau khi loại trùng, D1-dev có 224 câu thuộc 59 context và D1-test có 759 câu thuộc 238 context.
-- **Group split theo context** (seed 42): dev khoảng 20% context, test khoảng 80%. Câu hỏi về cùng một Điều không nằm ở cả dev và test.
+- **Group split theo ID context nguyên văn** (seed 42): dev khoảng 20% ID context, test khoảng 80%; các ID đáp án tách biệt giữa hai tập. Sau chuẩn hóa Unicode NFC và khoảng trắng, 297 ID chỉ có 294 nội dung khác nhau; một nội dung dưới hai ID là đáp án của năm câu dev và câu test `2384`. Không có câu hỏi trùng sau chuẩn hóa giữa hai tập. Vì vậy, không khẳng định D1-test hoàn toàn chưa thấy nội dung đáp án ở dev. Giữ nguyên split và cấu hình đã công bố; không chia lại hay chọn lại tham số theo test. [Đối chiếu ngày 01/12](../../experiments/application/results/workspace-audit/2026-12-01.json) · [Kết quả E1](../../experiments/external_dataset/results/E1/d1-test.md)
 - **Bắt buộc:** nhóm context "Điều 6. Báo cáo tiến độ thực hiện KLTN" (4 câu hỏi, gồm câu index 9542) phải vào **dev**, vì câu 9542 đã dùng làm ví dụ lexical gap trong Introduction của báo cáo. Gán nhóm này trước, rồi chia ngẫu nhiên phần còn lại.
 - Corpus vẫn chứa **toàn bộ** 297 context, vì đây là kho tri thức chứ không phải nhãn.
 - Bỏ qua cột `split` gốc: test gốc chỉ có 77 câu, và cách chia này bị rò rỉ. Ví dụ đã kiểm tra 23/11: context của Điều 6 nói trên có 2 câu ở train và 2 câu ở test.
@@ -632,6 +634,7 @@ Trước D-37, đã so cùng câu hỏi xét tốt nghiệp trước và sau khi
 | E3 D2-test | 26/11 | Cùng ngưỡng D1-dev, độ bao phủ 66,98% (71/106), risk theo Điều 17,65% (12/68) và theo chủ đề 16,18% (11/68). Có 3/20 câu ngoài phạm vi được đánh dấu tin cậy (15,00%) | [Chỉ số cảnh báo và mã câu](../../experiments/application/results/D2/d2-test.md#hybrid-warnings) · [Biểu đồ](../../experiments/application/results/D2/risk-coverage.png) |
 | Kiểm giao diện | 26/11 | So hai phiên bản giao diện trên 10 câu với cấu hình demo cố định. Tab chính giữ cùng các căn cứ, tab từ khóa bỏ ba chủ đề không có tín hiệu ở câu chứa chuỗi lạ | [Đầu ra trước và sau](../../experiments/application/results/ui-review/search-behavior.json) · [Checklist trải nghiệm](../reviews/workspace.md#trải-nghiệm-sinh-viên-và-tài-liệu) |
 | E4 | Hoàn tất 26/11 | Độ trễ truy hồi CPU của ba phương pháp, 60 mẫu mỗi phương pháp | [Bảng E4](../../experiments/application/results/E4/cpu-latency.md) |
+| Kiểm kết quả đã lưu | 01/12, không chạy lại inference | Đối chiếu 19 SHA-256, chỉ số và CI D1/D2, 11 mức trọng số D1-dev, 759 điểm risk–coverage D1 và các phân vị E4. Ghi nhận giới hạn trùng nội dung chuẩn hóa ở D1; không đổi split hay cấu hình | [Phiếu kiểm](../../experiments/application/results/workspace-audit/2026-12-01.json) · [Phạm vi rà](../reviews/workspace.md#kiểm-tra-ngày-01122026) |
 | E5 D1-test | Hoàn tất 26/11 | Hybrid trượt Hit@1 ở 209/759 câu, 123 trong số đó có đoạn chuẩn hạng 2–3. Đối chiếu 20 ca lỗi và 2 ca xếp đúng, khớp 66/66 ô thứ hạng với ba tệp gốc | [Phân tích D1-test](../../experiments/application/results/E5/d1-test.md) |
 | E5 D2-test | Hoàn tất 26/11 | Hybrid trượt hạng 1 ở 18/86 câu theo Điều và 17/86 theo chủ đề. Đã đọc 5 ca trượt hạng 1 theo Điều và cả 3 ca ngoài phạm vi bị đánh dấu tin cậy | [Phân tích D2-test](../../experiments/application/results/E5/d2-test.md) |
 | Bộ phát triển mở HCMUS | 26/11, ngoài D1/D2-test | Cả bốn bản đúng Khoản 7/8, tự tin sai 1/6 câu gần và 0/2 câu ngoài lĩnh vực. K+G so với A giảm độ bao phủ từ 5/8 xuống 2/8, số căn cứ nhìn thấy ngay từ 3/8 xuống 2/8 | [Từng câu và kết luận](../../experiments/application/results/clause-scope-pilot/comparison.md) |
