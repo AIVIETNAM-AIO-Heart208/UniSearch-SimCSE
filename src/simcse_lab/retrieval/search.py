@@ -30,7 +30,7 @@ def _scale(values):
 class RetrievalIndex:
     """Score a fixed set of chunks with one shared CPU index."""
 
-    def __init__(self, chunks, encoder, batch_size=16, tokenize=segment):
+    def __init__(self, chunks, encoder, batch_size=16, tokenize=segment, *, terms=None, vectors=None):
         from rank_bm25 import BM25Okapi
 
         if not chunks:
@@ -44,8 +44,9 @@ class RetrievalIndex:
         for index, chunk in enumerate(chunks):
             self.groups.setdefault(chunk["article_id"], []).append(index)
         texts = [chunk["text"] for chunk in chunks]
-        self.bm25 = BM25Okapi([self._terms(text) for text in texts])
-        self.vectors = encoder.encode(texts, batch_size)
+        self.terms = [self._terms(text) for text in texts] if terms is None else terms
+        self.bm25 = BM25Okapi(self.terms)
+        self.vectors = encoder.encode(texts, batch_size) if vectors is None else vectors
 
     def _terms(self, text):
         return self.tokenize(text).lower().split()
@@ -68,7 +69,7 @@ class RetrievalIndex:
             dense = [min(1.0, max(-1.0, float(value))) for value in cosines]
             yield self._bm25_scores(question), dense
 
-    def rank(self, scores, method, weight=0.5, k=None):
+    def rank(self, scores, method, weight=0.5, k=None, *, scale_single_article_chunks=False):
         if method not in {"dense", "bm25", "hybrid"} or not 0 <= weight <= 1:
             raise ValueError("Expected dense, bm25 or hybrid and a weight in [0, 1]")
         lexical, dense = scores
@@ -82,6 +83,9 @@ class RetrievalIndex:
             else:
                 lex_scale = _scale([score for score, _ in lexical_max.values()])
                 dense_scale = _scale([score for score, _ in dense_max.values()])
+                if scale_single_article_chunks and len(self.groups) == 1:
+                    # There is one result, but its excerpt still needs a meaningful ranking.
+                    lex_scale, dense_scale = _scale(lexical), _scale(dense)
                 fused_chunks = [
                     weight * lex_scale(b) + (1 - weight) * dense_scale(d)
                     for b, d in zip(lexical, dense)

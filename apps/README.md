@@ -2,6 +2,16 @@
 
 Demo mở ở **HCMUS**. Khi có corpus ViRHE4QA, chọn tab **ViRHE4QA (D1)** để nhập câu hỏi trên bộ dữ liệu này. Mỗi nguồn có ô hỏi và kết quả riêng.
 
+## Tài liệu của tôi
+
+Chọn **Tài liệu của tôi → Thêm tài liệu**, mở một PDF có lớp chữ hoặc TXT UTF-8 và đọc phần xem trước. Bấm **Lập chỉ mục**. Chọn tài liệu trong danh sách, gõ câu hỏi tiếng Việt và nhấn **Enter** hoặc **Tra cứu**. Đổi tài liệu rồi nhấn Enter để hỏi lại trong tài liệu vừa chọn. Mỗi lượt tìm trong một file và hiện tối đa ba trích đoạn. Dùng **Mở trang N** để đối chiếu PDF hoặc xem dải dòng ghi trong kết quả TXT.
+
+Giới hạn mỗi file là 15 MiB, 150 trang PDF, 500.000 ký tự trích được và 1.200 đoạn. Với PDF có một số trang là ảnh, phần xem trước và trạng thái sau khi nhập nêu số trang có chữ. PDF scan hoàn toàn cần một bản đã nhận dạng chữ. Thư viện giữ bản gốc và chỉ mục trong `outputs/document-library/` để dùng lại sau khi tắt app. Hai file có cùng nội dung dùng chung một mục. Nếu chỉ mục cần cập nhật, chọn tài liệu và mở **Quản lý tài liệu → Lập lại chỉ mục**. Thêm `--library-path` để dùng một thư mục thư viện riêng khi thử nghiệm.
+
+Tab dùng chung SimCSE-VN và bộ truy hồi Hybrid. Trọng số BM25 dùng giá trị của `--weight`, mặc định 0.6 khi chỉ riêng tab này không nhận giá trị từ dòng lệnh.
+
+Với thư viện từ bản thử nghiệm dùng chỉ mục v1 hoặc v2, chọn **Lập lại chỉ mục** một lần cho mỗi tài liệu để cập nhật cách nhận diện Chương, Điều và Khoản. Nếu tệp gốc đã bị thay đổi, bị thiếu hoặc mục tài liệu gặp lỗi metadata, dùng **Thêm tài liệu** để nhập lại đúng bản gốc. Khi nhập lại cùng nội dung và định dạng, thư viện cập nhật tên hiển thị theo file vừa chọn.
+
 ## Tra cứu ViRHE4QA
 
 Chọn **Chính quy**, **Từ xa** hoặc **Tra cứu chung** trước khi nhập câu hỏi. Hai lựa chọn theo hệ chỉ tìm trong văn bản đã xác định hệ qua tên nguồn. Tra cứu chung tìm trên toàn bộ D1, kể cả các văn bản chưa xác định hệ.
@@ -59,6 +69,13 @@ Với bản clone, [chuẩn bị corpus HCMUS](../experiments/external_dataset/R
 ```powershell
 & $d1Python apps/app.py --model-path outputs/d1-model --corpus data/processed/d2/corpus.jsonl `
   --weight '0.6' --threshold '0.6201629042625427'
+```
+
+Nếu môi trường demo đã có từ trước khi thêm tab tài liệu, cập nhật dependency một lần từ gốc repo. Dùng cờ `-E` nếu terminal còn `PYTHONPATH` từ môi trường khác.
+
+```powershell
+& .\outputs\demo-venv\Scripts\python.exe -E -m pip install -e ".[demo]"
+& .\outputs\demo-venv\Scripts\python.exe -E apps/app.py --model-path outputs/d1-model --corpus data/processed/d2/corpus.jsonl --weight 0.6 --threshold 0.6201629042625427
 ```
 
 Hai tham số lấy từ [cấu hình đã chốt trên D1-dev](../experiments/external_dataset/results/D1-dev-tuning/handoff.md). Khi bỏ trọng số, tab tra cứu dùng dense SimCSE-VN. Khi bỏ ngưỡng, tab này báo chưa cấu hình cảnh báo. Kiểm thử endpoint Gradio với corpus giả lập bằng lệnh sau.
