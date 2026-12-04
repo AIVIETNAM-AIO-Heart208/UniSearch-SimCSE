@@ -3,10 +3,14 @@
     if (!panel) return;
     let documentId = null;
     let request = null;
+    let importPending = false;
 
-    function setFeedback(message) {
-        const feedback = panel.querySelector("#library-feedback");
+    function setFeedback(message, selector = "#library-feedback") {
+        const feedback = panel.querySelector(selector);
         if (feedback && feedback.textContent !== message) feedback.textContent = message;
+    }
+    function clearImportFeedback() {
+        setFeedback("", "#library-import-feedback");
     }
     function invalidate() {
         request = null;
@@ -38,7 +42,81 @@
             const control = panel.querySelector(selector);
             if (control) control.inert = locked;
         }
+        for (const button of panel.querySelectorAll("#library-index, #library-cancel")) {
+            if (button.getClientRects().length) button.disabled = locked;
+        }
     }
+    function afterImport(failed) {
+        if (!importPending) return;
+        importPending = false;
+        lockImport(false);
+        if (failed) {
+            const notice = panel.querySelector("#library-import-status .library-notice");
+            if (notice) notice.hidden = true;
+            setFeedback("Không nhận được kết quả lập chỉ mục. Kiểm tra kết nối rồi nhấn Lập chỉ mục để thử lại.",
+                "#library-import-feedback");
+            focus("#library-index");
+            return;
+        }
+        const target = panel.querySelector("#library-upload")?.getClientRects().length
+            ? "#library-upload input[type=file]" : "#library-question textarea";
+        focus(target);
+    }
+
+    // Gradio 5.49.1 keeps a broken queue stream marked open until it sees close_stream.
+    const queueFailure = 'data: {"msg":"unexpected_error","message":"Không nhận được kết quả lập chỉ mục."}\n\n' +
+        'data: {"msg":"close_stream"}\n\n';
+    const eventHeaders = {"Content-Type": "text/event-stream"};
+
+    function observeQueueBody(body, signal) {
+        const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+        const encoder = new TextEncoder();
+        let buffered = "";
+        return new Response(new ReadableStream({
+            async pull(controller) {
+                try {
+                    for (;;) {
+                        const {done, value} = await reader.read();
+                        if (done) {
+                            if (buffered) controller.enqueue(encoder.encode(buffered));
+                            controller.close();
+                            return;
+                        }
+                        buffered += value;
+                        const boundary = buffered.lastIndexOf("\n\n");
+                        if (boundary < 0) continue;
+                        controller.enqueue(encoder.encode(buffered.slice(0, boundary + 2)));
+                        buffered = buffered.slice(boundary + 2);
+                        return;
+                    }
+                } catch (error) {
+                    if (!importPending || signal?.aborted) throw error;
+                    // A partial event must never be sent back to Gradio's JSON parser.
+                    controller.enqueue(encoder.encode(queueFailure));
+                    controller.close();
+                }
+            },
+            cancel(reason) { return reader.cancel(reason); }
+        }), {headers: eventHeaders});
+    }
+
+    const fetchRequest = window.fetch.bind(window);
+    window.fetch = async (input, options) => {
+        if (!importPending) return fetchRequest(input, options);
+        const request = input instanceof Request ? input : null;
+        const url = new URL(request?.url ?? input, location.href);
+        const queueStream = url.origin === location.origin && url.pathname.endsWith("/gradio_api/queue/data");
+        if (!queueStream) return fetchRequest(input, options);
+        const signal = options?.signal ?? request?.signal;
+        try {
+            const response = await fetchRequest(input, options);
+            if (!importPending || signal?.aborted) return response;
+            if (response.ok && response.body) return observeQueueBody(response.body, signal);
+        } catch (error) {
+            if (!importPending || signal?.aborted) throw error;
+        }
+        return new Response(queueFailure, {headers: eventHeaders});
+    };
     window.uniSearchLibrary = {
         select(id) {
             if (id === documentId) return;
@@ -50,15 +128,17 @@
             const notice = panel.querySelector("#library-import-status .library-notice");
             if (notice) notice.hidden = true;
         },
+        clearImportFeedback,
+        closeUpload() {
+            clearImportFeedback();
+            focus("#library-add");
+        },
         beginImport() {
+            clearImportFeedback();
+            importPending = true;
             lockImport(true);
         },
-        afterImport() {
-            lockImport(false);
-            const target = panel.querySelector("#library-upload")?.getClientRects().length
-                ? "#library-upload input[type=file]" : "#library-question textarea";
-            focus(target);
-        },
+        afterImport,
         start(id) {
             invalidate();
             documentId = id;

@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import re
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from hashlib import sha256
-from io import BytesIO
+from io import BytesIO, StringIO
+from itertools import accumulate
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import RLock
@@ -24,7 +25,7 @@ MAX_BYTES = 15 * 1024 * 1024
 MAX_PAGES = 150
 MAX_CHUNKS = 1200
 MAX_CHARACTERS = 500_000
-INDEX_VERSION = 3
+INDEX_VERSION = 6
 _ID = re.compile(r"[a-f0-9]{64}")
 _ARTICLE = re.compile(r"Điều\s+(\d+)([a-z])?(?:\s*[.:–—-]\s*(.*))?", re.IGNORECASE)
 _SECTION = re.compile(
@@ -32,6 +33,7 @@ _SECTION = re.compile(
     r"(?:\s*[.:–—-]\s*.*)?",
     re.IGNORECASE,
 )
+_TITLED_APPENDIX = re.compile(r"Phụ\s+lục\s+(?:\d+|[IVXLCDM]+|[A-Z])\s+(?P<title>\S.*)", re.IGNORECASE)
 _UNKNOWN_ARTICLE = re.compile(r"Điều\s+\d+[^\s]*\s*[.:–—-].*", re.IGNORECASE)
 
 
@@ -46,12 +48,65 @@ class Document:
     suffix: str
     raw: bytes
     sections: tuple[str, ...]
+    page_body_ranges: tuple[tuple[tuple[int, int], ...], ...] = ()
+
+    def body_ranges(self, section_index: int) -> tuple[tuple[int, int], ...]:
+        """Return contiguous content ranges within the original extracted section."""
+        if self.page_body_ranges:
+            return self.page_body_ranges[section_index]
+        return ((0, len(self.sections[section_index])),)
 
     @property
     def page_info(self):
         if self.suffix == ".pdf":
-            return f"{sum(bool(page.strip()) for page in self.sections)}/{len(self.sections)} trang có chữ"
-        return f"{len(self.sections[0].splitlines())} dòng"
+            count = sum(any(page[start:end].strip() for start, end in self.body_ranges(i))
+                        for i, page in enumerate(self.sections))
+            return f"{count}/{len(self.sections)} trang có chữ"
+        return f'{sum(1 for _ in StringIO(self.sections[0], newline=""))} dòng'
+
+
+def _pdf_page_text(page, page_number: int) -> tuple[str, tuple[tuple[int, int], ...]]:
+    marker = str(page_number)
+    box = page.cropbox
+    rotation = page.rotation % 360
+    width, height = float(box.width), float(box.height)
+    fragments = []
+    offset = 0
+    margin_numbers = set()
+
+    def visit(fragment, cm, tm, _font, _font_size):
+        nonlocal offset
+        start = offset
+        offset += len(fragment)
+        fragments.append(fragment)
+        if fragment.strip() != marker or width <= 0 or height <= 0:
+            return
+        # Map the text origin into the visible page before checking its margins.
+        if rotation in (90, 270):
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            position = (x - float(box.left)) / width
+        else:
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            position = (y - float(box.bottom)) / height
+        if rotation in (90, 180):
+            position = 1 - position
+        if 0 <= position <= 0.08 or 0.92 <= position <= 1:
+            margin_numbers.add(start + len(fragment) - len(fragment.lstrip()))
+
+    text = page.extract_text(visitor_text=visit) or ""
+    if not margin_numbers or "".join(fragments) != text:
+        return text, ((0, len(text)),)
+    # A margin position must refer to the same standalone line in the extracted text.
+    ranges = []
+    start = 0
+    for line in re.finditer(rf"(?m)^[^\S\r\n]*({marker})[^\S\r\n]*(?:\r\n?|\n|$)", text):
+        if line.start(1) in margin_numbers:
+            if start < line.start():
+                ranges.append((start, line.start()))
+            start = line.end()
+    if start < len(text):
+        ranges.append((start, len(text)))
+    return text, tuple(ranges)
 
 
 def read_document(path, name=None):
@@ -65,6 +120,7 @@ def read_document(path, name=None):
         raise LibraryError("Tệp vượt giới hạn 15 MiB. Hãy chia tệp thành phần nhỏ hơn.")
     if not raw:
         raise LibraryError("Tệp rỗng. Hãy chọn tài liệu có nội dung.")
+    page_body_ranges = []
     if suffix == ".txt":
         try:
             body = raw.decode("utf-8-sig")
@@ -85,22 +141,32 @@ def read_document(path, name=None):
                 raise LibraryError("PDF vượt giới hạn 150 trang. Hãy chia tệp rồi thử lại.")
             pages = []
             characters = 0
-            for page in reader.pages:
-                body = page.extract_text() or ""
+            for page_number, page in enumerate(reader.pages, 1):
+                body, ranges = _pdf_page_text(page, page_number)
                 characters += len(body)
                 if characters > MAX_CHARACTERS:
                     raise LibraryError("Văn bản vượt 500.000 ký tự. Hãy chia tài liệu rồi nhập lại.")
                 pages.append(body)
+                page_body_ranges.append(ranges)
             sections = tuple(pages)
         except LibraryError:
             raise
         except (PyPdfError, OSError, ValueError, TypeError, RecursionError) as exc:
             raise LibraryError("Không đọc được PDF. Hãy kiểm tra tệp rồi thử lại.") from exc
-    if not any(section.strip() for section in sections):
+    document = Document(sha256(raw).hexdigest(), filename, suffix, raw, sections, tuple(page_body_ranges))
+    if not any(section[start:end].strip()
+               for i, section in enumerate(sections) for start, end in document.body_ranges(i)):
         raise LibraryError("Tài liệu chưa có lớp chữ đọc được. Hãy chọn bản có thể sao chép văn bản.")
     if sum(map(len, sections)) > MAX_CHARACTERS:
         raise LibraryError("Văn bản vượt 500.000 ký tự. Hãy chia tài liệu rồi nhập lại.")
-    return Document(sha256(raw).hexdigest(), filename, suffix, raw, sections)
+    return document
+
+
+def _is_section_heading(label: str) -> bool:
+    if _SECTION.fullmatch(label):
+        return True
+    appendix = _TITLED_APPENDIX.fullmatch(label)
+    return appendix is not None and appendix["title"][0].isupper()
 
 
 def document_chunks(document, count_tokens):
@@ -110,33 +176,36 @@ def document_chunks(document, count_tokens):
     title = ""
     clause = None
     for page, text in enumerate(document.sections, 1):
-        # Recognize structure on normalized lines while keeping offsets in the original text.
-        boundaries = [(0, article_id, article, title, clause)]
-        line_starts = []
-        offset = 0
-        for line in text.splitlines(keepends=True):
-            line_starts.append(offset)
-            start = offset
-            offset += len(line)
-            label = normalize("NFC", line.strip())
-            heading = _ARTICLE.fullmatch(label)
-            if heading is not None:
-                article_id = f"{document.id}:{page}:{start}"
-                article = f"{heading[1]}{heading[2].lower()}" if heading[2] else int(heading[1])
-                title = heading[3] or ""
-                clause = None
-            elif _SECTION.fullmatch(label) or _UNKNOWN_ARTICLE.fullmatch(label):
-                article_id, article, title, clause = None, None, "", None
-            elif article_id and (number := _CLAUSE.match(label)):
-                clause = int(number[1])
-            elif not article_id and not label:
-                start = offset
-            else:
-                continue
-            boundaries.append((start, article_id, article, title, clause))
+        lines = StringIO(text, newline="") if document.suffix == ".txt" else text.splitlines(keepends=True)
+        line_starts = list(accumulate(map(len, lines), initial=0))
+        segments = []
+        for body_start, body_end in document.body_ranges(page - 1):
+            # An excluded line splits excerpts while leaving the article and clause in force.
+            boundaries = [(body_start, article_id, article, title, clause)]
+            first = bisect_left(line_starts, body_start)
+            last = bisect_left(line_starts, body_end)
+            for line_index in range(first, last):
+                start, end = line_starts[line_index:line_index + 2]
+                label = normalize("NFC", text[start:end].strip())
+                heading = _ARTICLE.fullmatch(label)
+                if heading is not None:
+                    article_id = f"{document.id}:{page}:{start}"
+                    article = f"{heading[1]}{heading[2].lower()}" if heading[2] else int(heading[1])
+                    title = heading[3] or ""
+                    clause = None
+                elif _is_section_heading(label) or _UNKNOWN_ARTICLE.fullmatch(label):
+                    article_id, article, title, clause = None, None, "", None
+                elif article_id and (number := _CLAUSE.match(label)):
+                    clause = int(number[1])
+                elif not article_id and not label:
+                    start = end
+                else:
+                    continue
+                boundaries.append((start, article_id, article, title, clause))
+            ends = [boundary[0] for boundary in boundaries[1:]] + [body_end]
+            segments.extend(zip(boundaries, ends))
 
-        ends = [boundary[0] for boundary in boundaries[1:]] + [len(text)]
-        for (start, group, number, heading, subnumber), end in zip(boundaries, ends):
+        for (start, group, number, heading, subnumber), end in segments:
             try:
                 spans = chunk_spans(text, start, end, count_tokens, MAX_LENGTH, bounded=True)
                 for begin, stop in spans:
@@ -154,6 +223,37 @@ def document_chunks(document, count_tokens):
             except ValueError as exc:
                 raise LibraryError("Có một từ vượt giới hạn 256 token. Hãy chỉnh tài liệu rồi nhập lại.") from exc
     return chunks
+
+
+def _index_checksum(payload: str, vectors: np.ndarray) -> str:
+    digest = sha256(payload.encode("utf-8"))
+    digest.update(vectors.tobytes())
+    return digest.hexdigest()
+
+
+def _valid_chunk(row: dict, doc_id: str, suffix: str) -> bool:
+    if not isinstance(row, dict):
+        return False
+    for key in ("chunk_id", "article_id"):
+        if not isinstance(row[key], str) or not row[key].startswith(doc_id + ":"):
+            return False
+    article, clause, page = row["article"], row["clause"], row["page"]
+    if article is not None and type(article) not in (int, str):
+        return False
+    if clause is not None and (type(clause) is not int or clause < 0):
+        return False
+    if suffix == ".pdf":
+        if type(page) is not int or not 1 <= page <= MAX_PAGES:
+            return False
+    elif page is not None:
+        return False
+    first, last = row["line_start"], row["line_end"]
+    begin, end = row["char_start"], row["char_end"]
+    return (
+        type(first) is int and type(last) is int and 1 <= first <= last <= MAX_CHARACTERS
+        and type(begin) is int and type(end) is int and 0 <= begin < end <= MAX_CHARACTERS
+        and isinstance(row["text"], str) and len(row["text"]) == end - begin
+    )
 
 
 class DocumentLibrary:
@@ -221,7 +321,9 @@ class DocumentLibrary:
         index = RetrievalIndex(chunks, self.encoder)
         payload = {"version": INDEX_VERSION, "revision": self.revision, "suffix": document.suffix,
                    "chunks": chunks, "terms": index.terms, "ids": list(index.by_chunk)}
-        np.savez_compressed(destination, payload=json.dumps(payload, ensure_ascii=False), vectors=index.vectors)
+        serialized = json.dumps(payload, ensure_ascii=False)
+        np.savez_compressed(destination, payload=serialized, vectors=index.vectors,
+                            checksum=_index_checksum(serialized, index.vectors))
 
     def add(self, document):
         folder = self._folder(document.id)
@@ -257,7 +359,7 @@ class DocumentLibrary:
             except LibraryError:
                 pass
             else:
-                if current["suffix"] != metadata["suffix"] or current["name"] == metadata["name"]:
+                if current["suffix"] != metadata["suffix"] or current == metadata:
                     return current, False
                 (staged / "document.json").replace(folder / "document.json")
                 return metadata, False
@@ -278,8 +380,14 @@ class DocumentLibrary:
             fresh = Path(tmp) / "index.npz"
             self._write_index(fresh, document)
             with self._lock:
-                self._verified_original(self.metadata(doc_id))
+                current = self.metadata(doc_id)
+                self._verified_original(current)
                 fresh.replace(folder / "index.npz")
+                if current["info"] != document.page_info:
+                    current["info"] = document.page_info
+                    updated = Path(tmp) / "document.json"
+                    updated.write_text(json.dumps(current, ensure_ascii=False), encoding="utf-8")
+                    updated.replace(folder / "document.json")
 
     def load(self, doc_id):
         with self._lock:
@@ -291,18 +399,22 @@ class DocumentLibrary:
         doc_id = item["id"]
         try:
             with np.load(self._folder(doc_id) / "index.npz", allow_pickle=False) as saved:
-                payload, vectors = json.loads(saved["payload"].item()), saved["vectors"]
+                serialized, vectors = saved["payload"].item(), saved["vectors"]
+                if not isinstance(serialized, str) or saved["checksum"].item() != _index_checksum(serialized, vectors):
+                    raise ValueError("Index checksum mismatch")
+            payload = json.loads(serialized)
             chunks, terms = payload["chunks"], payload["terms"]
-            required = {"chunk_id", "article_id", "article", "clause", "text", "page", "line_start", "line_end"}
-            if any(not isinstance(row, dict) or not required <= row.keys() for row in chunks):
+            if (not isinstance(chunks, list) or not 1 <= len(chunks) <= MAX_CHUNKS
+                    or not all(_valid_chunk(row, doc_id, item["suffix"]) for row in chunks)):
                 raise ValueError("Invalid chunk metadata")
             ids = [row["chunk_id"] for row in chunks]
             width = getattr(self.encoder, "embedding_size", 768)
             if (payload["version"] != INDEX_VERSION or payload["revision"] != self.revision
                     or payload["suffix"] != item["suffix"]
-                    or not ids or ids != payload["ids"] or len(ids) != len(set(ids))
-                    or any(not isinstance(key, str) or not key.startswith(doc_id + ":") for key in ids)
-                    or len(terms) != len(chunks) or not all(isinstance(t, list) for t in terms)
+                    or ids != payload["ids"] or len(ids) != len(set(ids))
+                    or not isinstance(terms, list) or len(terms) != len(chunks) or not any(terms)
+                    or not all(isinstance(row, list) and all(isinstance(term, str) and term for term in row)
+                               for row in terms)
                     or vectors.shape != (len(chunks), width) or vectors.dtype.kind != "f"
                     or not np.isfinite(vectors).all()
                     or not np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-4)):

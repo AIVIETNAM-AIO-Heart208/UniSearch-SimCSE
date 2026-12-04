@@ -11,6 +11,8 @@
 > Demo cục bộ có [chế độ tra cứu ViRHE4QA](../../apps/README.md#tra-cứu-virhe4qa). Sinh viên chọn khóa ở HCMUS hoặc hệ đào tạo ở UIT trước khi hỏi. Mọi kết quả D1 cho biết văn bản UIT và dòng nguồn. HCMUS là chế độ mặc định và mở danh sách điều kiện tốt nghiệp theo khóa tuyển sinh. Cả hai nguồn có [điểm xếp hạng trên thẻ và lời giải thích cho từng đoạn](../../apps/README.md#trích-đoạn-trên-giao-diện).
 > Lượt rà ngày 01/12 kiểm lại hai nguồn trên Chrome, bảo vệ kết quả D1 khi chạy lại và đồng bộ giới hạn D1 trong tài liệu. Hồ sơ chờ video có PDF và mã nguồn; bản ghi chính thức còn chờ Minh. [Kết quả rà soát](../reviews/workspace.md#kiểm-tra-ngày-01122026) · [Hướng dẫn bàn giao bản ghi](../README.md#báo-cáo-và-video)
 
+> **Nhánh thư viện tài liệu:** đã kiểm lại các mục A–J sau khi sửa lỗi số trong PDF và lỗi mất luồng kết quả khi nhập tệp. Phần Application của báo cáo mô tả luồng tra cứu mới. [Kết quả kiểm thử, Chrome và đối chiếu truy hồi](../reviews/checklist-document-library.md#kiểm-lại-f-và-h-sau-rà-soát) · [Báo cáo](../report/sections/application.tex)
+
 ## Thành viên
 
 | MSSV | Họ tên | Phụ trách chính |

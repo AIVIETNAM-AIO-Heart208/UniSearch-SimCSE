@@ -1,6 +1,10 @@
-from concurrent.futures import ThreadPoolExecutor
-from threading import Event
+import json
+import sys
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from pathlib import Path
+from threading import Event
 
 import numpy as np
 import pytest
@@ -33,7 +37,7 @@ def document(path, content):
 def query(library, doc_id):
     item, index = library.load(doc_id)
     ranked, _ = index.rank(next(index.score(["Hạn nộp hồ sơ?"])), "hybrid", weight=0.6, k=3,
-                           scale_single_article_chunks=True)
+                           scale_degenerate_excerpt_scores=True)
     return render_matches(item, index, ranked, "")
 
 
@@ -66,6 +70,19 @@ def test_single_article_multiple_clauses_and_html(tmp_path):
     assert "Điều 8 · Khoản 2" in result and "&lt;5&gt;" in result
 
 
+@pytest.mark.parametrize("weight", [0, 0.6, 1])
+def test_hybrid_uses_matching_excerpts_when_article_maxima_tie(tmp_path, weight):
+    doc = document(tmp_path / "rules.txt",
+                   "Điều 1. Hồ sơ\n1. Nộp đơn.\nĐiều 2. Hồ sơ\n1. Nộp đơn.")
+    library = DocumentLibrary(tmp_path / "library", CountingEncoder())
+    library.add(doc)
+    _, index = library.load(doc.id)
+    ranked, _ = index.rank(([0, 1, 0, 1], [0., 1., 0., 1.]), "hybrid", weight=weight,
+                           scale_degenerate_excerpt_scores=True)
+    excerpts = [index.by_chunk[chunk_id] for _, _, chunk_id in ranked]
+    assert [(row["article"], row["clause"]) for row in excerpts] == [(1, 1), (2, 1)]
+
+
 def test_failed_import_preserves_existing_document_and_retry_works(tmp_path, monkeypatch):
     a = document(tmp_path / "A.txt", "Hạn nộp hồ sơ là 5 ngày.")
     b = document(tmp_path / "B.txt", "Hạn nộp hồ sơ là 10 ngày.")
@@ -95,11 +112,72 @@ def test_corrupt_index_rebuild_uses_original(tmp_path):
     assert "5 ngày" in query(library, doc.id)
 
 
-def test_previous_index_can_be_rebuilt_and_loaded_after_restart(tmp_path, monkeypatch):
+@pytest.mark.parametrize("damage", ["changed_excerpt", "empty_terms"])
+def test_library_rejects_changed_index_data_and_recovers_after_restart(tmp_path, damage):
+    original = two_page_pdf(tmp_path / "rules.pdf")
+    doc = read_document(original)
+    library = DocumentLibrary(tmp_path / "library", CountingEncoder())
+    library.add(doc)
+    _, index = library.load(doc.id)
+    expected = index.chunks
+    path = library.root / doc.id / "index.npz"
+    with np.load(path, allow_pickle=False) as saved:
+        arrays = dict(saved)
+    payload = json.loads(arrays["payload"].item())
+    if damage == "changed_excerpt":
+        payload["chunks"][0]["text"] = "File deadline: 9 days."
+    else:
+        payload["terms"] = [[] for _ in expected]
+    serialized = json.dumps(payload, ensure_ascii=False)
+    arrays["payload"] = serialized
+    if damage == "empty_terms" and "checksum" in arrays:
+        # A matching checksum is still insufficient for an invalid BM25 vocabulary.
+        arrays["checksum"] = sha256(serialized.encode("utf-8") + arrays["vectors"].tobytes()).hexdigest()
+    np.savez_compressed(path, **arrays)
+
+    assert library.pdf_bytes(doc.id) == original.read_bytes()
+    with pytest.raises(LibraryError, match="Lập lại chỉ mục"):
+        library.load(doc.id)
+    library.rebuild(doc.id)
+    reopened = DocumentLibrary(library.root, CountingEncoder())
+    item, index = reopened.load(doc.id)
+    assert index.chunks == expected
+    ranked, _ = index.rank(next(index.score(["File deadline?"])), "hybrid", weight=0.6)
+    assert "#page=2" in render_matches(item, index, ranked, "/rules.pdf")
+
+
+def test_library_reads_consistent_index_while_a_new_index_is_staged(tmp_path, monkeypatch):
+    doc = document(tmp_path / "rules.txt", "Mở đầu\n\nHạn nộp hồ sơ là 5 ngày.")
+    library = DocumentLibrary(tmp_path / "library", CountingEncoder())
+    library.add(doc)
+    reader = DocumentLibrary(library.root, CountingEncoder())
+    _, original = reader.load(doc.id)
+    writing, finish = Event(), Event()
+    write_index = library._write_index
+
+    def stage_index(path, document):
+        write_index(path, document)
+        writing.set()
+        assert finish.wait(10)
+
+    monkeypatch.setattr(library, "_write_index", stage_index)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        rebuild = pool.submit(library.rebuild, doc.id)
+        try:
+            assert writing.wait(10)
+            assert reader.load(doc.id)[1].chunks == original.chunks
+        finally:
+            finish.set()
+        rebuild.result(timeout=10)
+    assert reader.load(doc.id)[1].chunks == original.chunks
+
+
+@pytest.mark.parametrize("index_version", [2, 5])
+def test_previous_index_can_be_rebuilt_and_loaded_after_restart(tmp_path, monkeypatch, index_version):
     doc = document(tmp_path / "test.txt", "Hạn nộp hồ sơ là 5 ngày.")
     library = DocumentLibrary(tmp_path / "library", CountingEncoder())
     with monkeypatch.context() as patch:
-        patch.setattr(library_module, "INDEX_VERSION", 2)
+        patch.setattr(library_module, "INDEX_VERSION", index_version)
         library.add(doc)
     assert [item["id"] for item in library.catalog()] == [doc.id]
     with pytest.raises(LibraryError, match="Lập lại chỉ mục"):
@@ -127,27 +205,33 @@ def test_blank_pdf_and_invalid_txt(tmp_path):
         read_document(path)
 
 
-def two_page_pdf(path, days=5):
+def write_pdf(path, pages):
     pypdf = pytest.importorskip("pypdf")
     from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
     writer = pypdf.PdfWriter()
-    writer.add_blank_page(180, 180)
-    page = writer.add_blank_page(180, 180)
-    page[NameObject("/Resources")] = DictionaryObject({
-        NameObject("/Font"): DictionaryObject({
-            NameObject("/F1"): DictionaryObject({
-                NameObject("/Type"): NameObject("/Font"),
-                NameObject("/Subtype"): NameObject("/Type1"),
-                NameObject("/BaseFont"): NameObject("/Helvetica"),
+    for lines in pages:
+        page = writer.add_blank_page(612, 792)
+        if not lines:
+            continue
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({
+                NameObject("/F1"): DictionaryObject({
+                    NameObject("/Type"): NameObject("/Font"),
+                    NameObject("/Subtype"): NameObject("/Type1"),
+                    NameObject("/BaseFont"): NameObject("/Helvetica"),
+                }),
             }),
-        }),
-    })
-    stream = DecodedStreamObject()
-    stream.set_data(f"BT /F1 12 Tf 15 90 Td (File deadline: {days} days.) Tj ET".encode("ascii"))
-    page[NameObject("/Contents")] = stream
+        })
+        stream = DecodedStreamObject()
+        stream.set_data("\n".join(f"BT /F1 12 Tf 300 {y} Td ({line}) Tj ET" for y, line in lines).encode("ascii"))
+        page[NameObject("/Contents")] = stream
     writer.write(path)
     return path
+
+
+def two_page_pdf(path, days=5):
+    return write_pdf(path, [[], [(700, f"File deadline: {days} days.")]])
 
 
 def test_pdf_preserves_physical_page_after_a_blank_page(tmp_path):
@@ -161,6 +245,47 @@ def test_pdf_preserves_physical_page_after_a_blank_page(tmp_path):
     html = render_matches(item, index, ranked, "/original.pdf")
     assert "5 days" in html and "/original.pdf#page=2" in html
     assert library.original(doc.id).read_bytes() == path.read_bytes()
+
+
+def test_pdf_excludes_margin_page_numbers_and_keeps_matching_numbers_in_the_body(tmp_path):
+    path = write_pdf(tmp_path / "grades.pdf", [
+        [(760, "1"), (630, "Credits required"), (610, "1"), (590, "for the elective"), (30, "1")],
+        [(690, "2"), (670, "credits for the next term"), (30, "2")],
+    ])
+    doc = read_document(path)
+    chunks = document_chunks(doc, CountingEncoder().count_tokens)
+    assert [(row["page"], row["text"].split()) for row in chunks] == [
+        (1, ["Credits", "required", "1", "for", "the", "elective"]),
+        (2, ["2", "credits", "for", "the", "next", "term"]),
+    ]
+    for row in chunks:
+        source = doc.sections[row["page"] - 1]
+        assert source[row["char_start"]:row["char_end"]] == row["text"]
+    assert doc.sections[0].splitlines()[0].strip() == "1"
+    assert doc.sections[1].rstrip().endswith("2")
+
+
+def test_pdf_keeps_leading_body_number_when_no_margin_number_exists(tmp_path):
+    path = write_pdf(tmp_path / "amount.pdf", [[(690, "1"), (670, "credit required")]])
+    doc = read_document(path)
+    assert document_chunks(doc, CountingEncoder().count_tokens)[0]["text"].split() == ["1", "credit", "required"]
+
+
+@pytest.mark.parametrize("lines", [
+    [(690, "1"), (670, "credit required"), (760, "1")],
+    [(690, "1"), (670, "credit required"), (760, "1"), (30, "1")],
+    [(690, "1"), (760, "1"), (670, "credit required")],
+    [(30, "1"), (690, "1"), (670, "credit required")],
+], ids=["header-drawn-last", "header-and-footer-last", "header-drawn-between", "footer-drawn-first"])
+def test_pdf_margin_number_is_removed_at_its_own_text_offset(tmp_path, lines):
+    path = write_pdf(tmp_path / "draw-order.pdf", [lines])
+    doc = read_document(path)
+    chunks = document_chunks(doc, CountingEncoder().count_tokens)
+    assert " ".join(chunk["text"] for chunk in chunks).split() == ["1", "credit", "required"]
+    assert chunks[0]["char_start"] == (2 if lines[0][0] == 30 else 0)
+    assert all(chunk["page"] == 1 for chunk in chunks)
+    for chunk in chunks:
+        assert doc.sections[0][chunk["char_start"]:chunk["char_end"]] == chunk["text"]
 
 
 def test_appendix_resets_article_but_continued_clause_keeps_its_number():
@@ -177,6 +302,34 @@ def test_appendix_resets_article_but_continued_clause_keeps_its_number():
     assert (continued["article"], continued["clause"], continued["page"]) == (8, 1, 2)
     assert (appendix["article"], appendix["clause"], appendix["page"]) == (None, None, 3)
     assert appendix["article_id"] != original["article_id"]
+
+
+@pytest.mark.parametrize("heading", ["PHỤ LỤC A BIỂU MẪU", "Phụ lục II Biểu mẫu", "Phụ lục 1 Biểu mẫu"])
+def test_titled_appendix_resets_clause_and_uses_txt_lines(tmp_path, heading):
+    doc = document(tmp_path / "rules.txt",
+                   f"Điều 3. Thủ tục\n1. Nộp đơn.\nPhụ lục A quy định mẫu.\n\n{heading}\nMẫu đề nghị cấp lại thẻ.")
+    library = DocumentLibrary(tmp_path / "library", CountingEncoder())
+    library.add(doc)
+    item, index = library.load(doc.id)
+    refer = next(row for row in index.chunks if "quy định mẫu" in row["text"])
+    form = next(row for row in index.chunks if "Mẫu đề nghị" in row["text"])
+    assert (refer["article"], refer["clause"]) == (3, 1)
+    assert (form["article"], form["clause"], form["line_start"], form["line_end"]) == (None, None, 5, 6)
+    html = render_matches(item, index, [(form["article_id"], 1, form["chunk_id"])], "")
+    assert "Dòng 5–6" in html and "Khoản 1" not in html
+
+
+def test_titled_pdf_appendix_preserves_previous_clause_continuation_on_the_same_page():
+    doc = Document("example", "rules.pdf", ".pdf", b"", (
+        "Điều 3. Thủ tục\n1. Nộp đơn, xem Phụ lục A.\n",
+        "Ký đơn trong vòng 5 ngày.\n\nPHỤ LỤC A BIỂU MẪU\nMẫu đề nghị cấp lại thẻ.",
+    ))
+    chunks = document_chunks(doc, CountingEncoder().count_tokens)
+    continuation = next(row for row in chunks if "5 ngày" in row["text"])
+    form = next(row for row in chunks if "Mẫu đề nghị" in row["text"])
+    assert (continuation["article"], continuation["clause"], continuation["page"]) == (3, 1, 2)
+    assert (form["article"], form["clause"], form["page"]) == (None, None, 2)
+    assert doc.sections[1][form["char_start"]:form["char_end"]] == form["text"]
 
 
 @pytest.mark.parametrize(("heading", "number"), [
@@ -276,6 +429,33 @@ def test_nfd_preserves_article_structure_and_original_offsets(tmp_path):
     assert [(article, clause) for article, clause, _ in results[0]] == [
         (8, None), (8, 1), (8, 2), (9, None), (9, 1),
     ]
+
+
+def test_txt_form_feed_does_not_advance_editor_line_numbers(tmp_path):
+    text = "Điều 1. Hồ sơ\r\n1. Nộp đơn.\r\n\f\r\nĐiều 2. Bảo lưu\r\n1. Xác nhận đã nộp."
+    path = tmp_path / "rules.txt"
+    path.write_bytes(text.encode("utf-8-sig"))
+    doc = read_document(path)
+    chunks = document_chunks(doc, CountingEncoder().count_tokens)
+    assert doc.page_info == "5 dòng"
+    answer = next(row for row in chunks if "Xác nhận" in row["text"])
+    assert (answer["article"], answer["clause"], answer["line_start"], answer["line_end"]) == (2, 1, 5, 5)
+    assert text[answer["char_start"]:answer["char_end"]] == "1. Xác nhận đã nộp."
+
+
+def test_txt_citations_match_editor_lines_on_the_2021_regulations():
+    path = Path(__file__).resolve().parents[1] / "data/d2/Quy_che_dao_tao_2021_QD1175.txt"
+    doc = read_document(path)
+    chunks = document_chunks(doc, CountingEncoder().count_tokens)
+    assert doc.page_info == "847 dòng"
+    for excerpt, line in [
+        ("Điều 17. Xét tốt nghiệp", 651),
+        ("3. Sinh viên được xét và công nhận tốt nghiệp", 655),
+        ("Điều 24. Điều khoản thi hành", 837),
+    ]:
+        row = next(row for row in chunks if row["text"].startswith(excerpt))
+        assert row["line_start"] == line
+        assert doc.sections[0][row["char_start"]:row["char_end"]] == row["text"]
 
 
 @pytest.mark.parametrize("separator", ["\n", "\r\n", "\r"], ids=["LF", "CRLF", "CR"])
@@ -439,4 +619,228 @@ def test_browser_hides_stale_results_when_an_import_selects_a_new_document(tmp_p
             allow_import.set()
             allow_search.set()
             demo.close()
+            browser.close()
+
+
+@pytest.mark.parametrize("endpoint", ["join", "data", "data-body"])
+def test_browser_retries_txt_import_by_keyboard_after_one_connection_failure(tmp_path, monkeypatch, endpoint):
+    pytest.importorskip("gradio")
+    playwright = pytest.importorskip("playwright.sync_api")
+    from apps.app import create_demo
+
+    a = document(tmp_path / "A.txt", "Hạn nộp hồ sơ là 5 ngày.")
+    b = document(tmp_path / "B.txt", "Hạn nộp hồ sơ là 10 ngày.")
+    library = DocumentLibrary(tmp_path / "library", CountingEncoder())
+    library.add(a)
+    stored = Event()
+    add_document = library.add
+
+    def record_import(doc):
+        result = add_document(doc)
+        if doc.id == b.id:
+            stored.set()
+        return result
+
+    monkeypatch.setattr(library, "add", record_import)
+    monkeypatch.setenv("GRADIO_ANALYTICS_ENABLED", "False")
+    demo = create_demo(None, weight=0.6, library=library)
+    with playwright.sync_playwright() as engine:
+        try:
+            browser = engine.chromium.launch(channel="chrome")
+        except playwright.Error as exc:
+            if "distribution 'chrome' is not found" in str(exc):
+                pytest.skip("Chrome is required for the document library browser regression")
+            raise
+        try:
+            _, url, _ = demo.launch(server_name="127.0.0.1", prevent_thread_lock=True, quiet=True)
+            page = browser.new_page(viewport={"width": 320, "height": 740})
+            if endpoint == "data-body":
+                # Keep the real HTTP 200 and first SSE bytes, then fail a subsequent body read.
+                page.add_init_script("""(() => {
+                    const fetchRequest = window.fetch.bind(window);
+                    window.fetch = async (input, init) => {
+                        const url = new URL(input instanceof Request ? input.url : input, location.href);
+                        const response = await fetchRequest(input, init);
+                        if (!window.breakImportStream || !url.pathname.endsWith('/queue/data')) return response;
+                        window.breakImportStream = false;
+                        const reader = response.clone().body.getReader();
+                        const first = await reader.read();
+                        return new Response(new ReadableStream({
+                            start(controller) {
+                                controller.enqueue(first.value);
+                                window.dropImportBody = () => controller.error(new TypeError('Connection lost'));
+                            }
+                        }), {status: response.status, headers: response.headers});
+                    };
+                })();""")
+            page.goto(url)
+            page.get_by_role("tab", name="Tài liệu của tôi").click()
+            panel = page.locator("#library-tab")
+            picker = panel.locator("#library-document input")
+            playwright.expect(picker).to_have_value(a.name)
+            panel.get_by_role("button", name="+ Thêm tài liệu").click()
+            upload = panel.locator("#library-upload")
+            upload.locator("input[type=file]").set_input_files(tmp_path / b.name)
+            preview = upload.locator("strong")
+            button = upload.get_by_role("button", name="Lập chỉ mục", exact=True)
+            playwright.expect(preview).to_have_text(b.name)
+            playwright.expect(button).to_be_enabled()
+
+            queue = f"/gradio_api/queue/{'data' if endpoint == 'data-body' else endpoint}"
+            if endpoint == "data-body":
+                page.evaluate("window.breakImportStream = true")
+                with page.expect_response(lambda response: queue in response.url) as stream:
+                    button.click()
+                assert stream.value.status == 200
+                page.wait_for_function("typeof window.dropImportBody === 'function'", timeout=10000)
+                assert stored.wait(10)
+                page.evaluate("window.dropImportBody()")
+            else:
+                page.route(f"**{queue}*", lambda route: route.abort("internetdisconnected"), times=1)
+                with page.expect_event("requestfailed", lambda request: queue in request.url
+                                       and request.failure == "net::ERR_INTERNET_DISCONNECTED"):
+                    if endpoint == "data":
+                        with page.expect_response(lambda response: "/queue/join" in response.url
+                                                  and response.request.method == "POST") as joined:
+                            button.click()
+                        assert joined.value.status == 200
+                    else:
+                        button.click()
+            if endpoint != "join":
+                assert stored.wait(10)
+            message = panel.get_by_role("status").filter(has_text="Nhấn Lập chỉ mục để thử lại.")
+            playwright.expect(message).to_contain_text("Không nhận được kết quả lập chỉ mục.")
+            playwright.expect(preview).to_have_text(b.name)
+            playwright.expect(picker).to_have_value(a.name)
+            present = [a.id] if endpoint == "join" else [a.id, b.id]
+            assert sorted(item["id"] for item in library.catalog()) == sorted(present)
+            playwright.expect(button).to_be_enabled()
+            playwright.expect(button).to_be_focused()
+
+            page.keyboard.press("Enter")
+            playwright.expect(picker).to_have_value(b.name)
+            result = "Đã thêm tài liệu" if endpoint == "join" else "Đã chọn tài liệu trong thư viện"
+            playwright.expect(panel.get_by_role("status").filter(has_text=result)).to_be_visible()
+            playwright.expect(message).to_have_count(0)
+            assert sorted(item["id"] for item in library.catalog()) == sorted((a.id, b.id))
+            picker.click()
+            playwright.expect(panel.get_by_role("option", name=b.name, exact=True)).to_have_count(1)
+            page.keyboard.press("Escape")
+            question = panel.locator("#library-question textarea")
+            question.fill("Hạn nộp hồ sơ?")
+            question.press("Enter")
+            playwright.expect(panel.locator(".library-response:visible")).to_contain_text("10 ngày")
+        finally:
+            demo.close()
+            browser.close()
+
+
+@pytest.mark.parametrize("has_d1", [False, True], ids=["without-d1", "with-d1"])
+def test_browser_cli_source_tabs_and_keyboard_disclosure(tmp_path, monkeypatch, has_d1):
+    gr = pytest.importorskip("gradio")
+    playwright = pytest.importorskip("playwright.sync_api")
+    import torch
+    from apps import app
+
+    monkeypatch.chdir(tmp_path)
+    hcmus_path = tmp_path / "hcmus.jsonl"
+    hcmus_path.write_text("\n".join(json.dumps({
+        "article_id": f"article-{i}", "chunk_id": f"chunk-{i}", "topic_id": i % 26, "text": "Nội dung.",
+    }) for i in range(51)), encoding="utf-8")
+    if has_d1:
+        d1_path = tmp_path / "outputs/d1-test/inputs/corpus.jsonl"
+        d1_path.parent.mkdir(parents=True)
+        d1_path.write_text(json.dumps({
+            "doc_id": "virhe4qa", "article_id": "uit:1", "chunk_id": "uit:1:0000",
+            "article": 1, "article_title": "Thủ tục", "clause": 1,
+            "text": "Sinh viên nộp đơn.", "char_start": 0, "char_end": 16,
+        }), encoding="utf-8")
+    encoder = CountingEncoder()
+    doc = document(tmp_path / "Hồ sơ.txt", "Hạn nộp hồ sơ là 5 ngày.")
+    DocumentLibrary(tmp_path / "outputs/document-library", encoder).add(doc)
+    monkeypatch.setattr(torch, "set_num_threads", lambda _threads: None)
+    monkeypatch.setattr(app, "verify_snapshot", lambda _path: None)
+    monkeypatch.setattr(app, "SimCSEEncoder", lambda _path, _device: encoder)
+    monkeypatch.setattr(sys, "argv", ["app.py", "--corpus", str(hcmus_path), "--model-path", "fixture"])
+    monkeypatch.setenv("GRADIO_ANALYTICS_ENABLED", "False")
+    launched = []
+    real_launch = gr.Blocks.launch
+
+    def launch(demo, **kwargs):
+        _, url, _ = real_launch(demo, prevent_thread_lock=True, quiet=True, **kwargs)
+        launched.append((demo, url))
+
+    monkeypatch.setattr(gr.Blocks, "launch", launch)
+    with playwright.sync_playwright() as engine:
+        try:
+            browser = engine.chromium.launch(channel="chrome")
+        except playwright.Error as exc:
+            if "distribution 'chrome' is not found" in str(exc):
+                pytest.skip("Chrome is required for the document library browser regression")
+            raise
+        try:
+            app.main()
+            _, url = launched[0]
+            desktop = browser.new_page(viewport={"width": 1440, "height": 960}, locale="vi-VN")
+            desktop.goto(url)
+            desktop_sources = desktop.locator("#source-tabs > .tab-wrapper > [role=tablist]")
+            expected = ["HCMUS", "ViRHE4QA (D1)", "Tài liệu của tôi"] if has_d1 else ["HCMUS", "Tài liệu của tôi"]
+            playwright.expect(desktop_sources.get_by_role("tab")).to_have_text(expected)
+            playwright.expect(desktop_sources.get_by_role("tab", name="HCMUS")).to_have_attribute("aria-selected", "true")
+            playwright.expect(desktop.get_by_role("button", name="Các nguồn tra cứu khác")).to_have_count(0)
+            library_tab = desktop_sources.get_by_role("tab", name="Tài liệu của tôi")
+            library_tab.press("Enter")
+            playwright.expect(library_tab).to_have_attribute("aria-selected", "true")
+            playwright.expect(desktop.get_by_role("textbox", name="Câu hỏi về tài liệu")).to_be_visible()
+            playwright.expect(desktop.locator("#d1-results")).to_have_count(int(has_d1))
+            if not has_d1:
+                return
+
+            phone = browser.new_page(viewport={"width": 320, "height": 740}, locale="vi-VN")
+            phone.goto(url)
+            sources = phone.locator("#source-tabs > .tab-wrapper")
+            hcmus = sources.get_by_role("tab", name="HCMUS")
+            d1 = sources.get_by_role("tab", name="ViRHE4QA (D1)")
+            toggle = sources.get_by_role("button", name="Các nguồn tra cứu khác")
+            hcmus.focus()
+            phone.keyboard.press("Tab")
+            playwright.expect(d1).to_be_focused()
+            phone.keyboard.press("Tab")
+            playwright.expect(toggle).to_be_focused()
+            playwright.expect(toggle).to_have_css("outline-style", "solid")
+            playwright.expect(toggle).to_have_attribute("aria-expanded", "false")
+            other_sources = sources.locator("#source-tabs-overflow")
+            playwright.expect(toggle).to_have_attribute("aria-controls", "source-tabs-overflow")
+            playwright.expect(other_sources).to_be_hidden()
+            phone.keyboard.press("Enter")
+            playwright.expect(toggle).to_have_attribute("aria-expanded", "true")
+            phone.keyboard.press("Space")
+            playwright.expect(toggle).to_have_attribute("aria-expanded", "false")
+            phone.keyboard.press("Enter")
+            phone.keyboard.press("Tab")
+            playwright.expect(other_sources.get_by_role("button", name="Tài liệu của tôi")).to_be_focused()
+            phone.keyboard.press("Enter")
+            playwright.expect(toggle).to_have_attribute("aria-expanded", "false")
+            playwright.expect(toggle).to_be_focused()
+
+            def tab_to(target, key):
+                for _ in range(12):
+                    if target.evaluate("element => element === document.activeElement"):
+                        break
+                    phone.keyboard.press(key)
+                playwright.expect(target).to_be_focused()
+
+            question = phone.get_by_role("textbox", name="Câu hỏi về tài liệu")
+            playwright.expect(question).to_be_visible()
+            tab_to(question, "Tab")
+            phone.keyboard.insert_text("Hạn nộp hồ sơ?")
+            phone.keyboard.press("Enter")
+            playwright.expect(phone.locator(".library-response:visible")).to_contain_text("5 ngày")
+            tab_to(hcmus, "Shift+Tab")
+            phone.keyboard.press("Enter")
+            playwright.expect(hcmus).to_have_attribute("aria-selected", "true")
+            playwright.expect(question).to_be_hidden()
+        finally:
+            for demo, _ in launched:
+                demo.close()
             browser.close()

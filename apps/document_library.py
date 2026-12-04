@@ -72,8 +72,9 @@ def document_library_panel(demo, library, weight):
         file = gr.File(label="PDF hoặc TXT UTF-8", file_types=[".pdf", ".txt"], type="filepath")
         preview = gr.HTML()
         with gr.Row():
-            add = gr.Button("Lập chỉ mục", variant="primary", interactive=False)
+            add = gr.Button("Lập chỉ mục", variant="primary", interactive=False, elem_id="library-index")
             cancel = gr.Button("Hủy", elem_id="library-cancel")
+    gr.HTML('<p id="library-import-feedback" role="status"></p>', padding=False, container=False)
     status = gr.HTML(elem_id="library-import-status", padding=False, container=False)
     with gr.Column(visible=False, elem_id="library-search") as search_area:
         with gr.Row(elem_id="library-question-row"):
@@ -103,7 +104,7 @@ def document_library_panel(demo, library, weight):
     cancel.click(
         lambda: (gr.update(visible=False), None, "", "", gr.update(interactive=False)),
         outputs=[upload, file, preview, status, add], queue=False, api_name=False,
-    ).then(fn=None, js="() => window.uniSearchLibrary.focus('#library-add')", api_name=False)
+    ).then(fn=None, js="() => window.uniSearchLibrary.closeUpload()", api_name=False)
 
     def preview_file(payload):
         if not payload:
@@ -119,12 +120,13 @@ def document_library_panel(demo, library, weight):
             yield notice(str(exc) if isinstance(exc, LibraryError) else "Không mở được tệp đã chọn."), gr.update(interactive=False)
 
     preview_event = file.change(preview_file, file, [preview, add], trigger_mode="always_last",
-                                api_name=False, preprocess=False)
+                                api_name=False, preprocess=False,
+                                js="(file) => { window.uniSearchLibrary.clearImportFeedback(); return [file]; }")
+
+    import_outputs = [status, selected, empty, search_area, upload, file, preview, add, cancel]
 
     def import_file(payload):
-        yield (notice("Đang lập chỉ mục…"), gr.skip(), gr.skip(), gr.skip(),
-               gr.skip(), gr.update(interactive=False), gr.skip(), gr.update(interactive=False),
-               gr.update(interactive=False))
+        yield (notice("Đang lập chỉ mục…"), *(gr.skip() for _ in import_outputs[1:]))
         try:
             if not payload:
                 raise LibraryError("Hãy chọn một tệp để lập chỉ mục.")
@@ -140,10 +142,15 @@ def document_library_panel(demo, library, weight):
                gr.update(value=None, interactive=True), "",
                gr.update(interactive=False), gr.update(interactive=True))
 
-    add.click(import_file, file, [status, selected, empty, search_area, upload, file, preview, add, cancel],
-              trigger_mode="once", concurrency_id="document-import", api_name=False, preprocess=False,
-              cancels=[preview_event], js="(file) => { window.uniSearchLibrary.beginImport(); return [file]; }").then(
-        fn=None, js="() => window.uniSearchLibrary.afterImport()", api_name=False)
+    # The browser locks the form while sending. A retry must bypass Gradio's stale pending flag.
+    import_event = add.click(
+        import_file, file, import_outputs,
+        trigger_mode="multiple", concurrency_id="document-import", api_name=False, preprocess=False,
+        cancels=[preview_event], show_progress="hidden",
+        js="(file) => { window.uniSearchLibrary.beginImport(); return [file]; }",
+    )
+    import_event.success(fn=None, js="() => window.uniSearchLibrary.afterImport(false)", api_name=False)
+    import_event.failure(fn=None, js="() => window.uniSearchLibrary.afterImport(true)", api_name=False)
 
     def refresh(current):
         available = choices()
@@ -165,7 +172,7 @@ def document_library_panel(demo, library, weight):
                 raise LibraryError("Câu hỏi quá dài. Hãy rút gọn rồi tra cứu lại.")
             item, index = library.load(doc_id)
             scores = next(index.score([query]))
-            ranked, _ = index.rank(scores, "hybrid", weight=weight, k=3, scale_single_article_chunks=True)
+            ranked, _ = index.rank(scores, "hybrid", weight=weight, k=3, scale_degenerate_excerpt_scores=True)
             pdf_url = f"./library-pdf/{item['id']}"
             body = render_matches(item, index, ranked, pdf_url)
         except (LibraryError, OSError, ValueError, RuntimeError) as exc:

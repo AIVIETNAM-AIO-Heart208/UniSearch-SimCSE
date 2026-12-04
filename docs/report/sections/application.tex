@@ -19,7 +19,7 @@ Readers choose an admission cohort for HCMUS or a training mode for UIT before s
 HCMUS ranks topics in the cohort edition. For earlier covered cohorts it also
 shows the newer provision on the same topic for comparison. A general search covers both editions. % apps/app.py (group_results); data/d2/article_map.tsv
 Each entry identifies the article and numbered clause when available.
-Both tabs show the retrieval method and article score beside the rank.
+The HCMUS and ViRHE4QA tabs show the retrieval method and article score beside the rank.
 For grouped HCMUS results, the card identifies the article that set its rank
 when another edition is shown first. A graduation result promoted by the
 cohort rule carries a selection label.
@@ -55,6 +55,28 @@ for the local interface. The team implemented source-aligned chunking,
 article ranking and score fusion, cross-edition grouping, the warning
 rule and the display of excerpts and amendment notices.
 % Implementation: src/simcse_lab/retrieval/, src/simcse_lab/model/encoders.py, apps/app.py.
+
+\subsection{Search in an Imported Document}
+The local interface also provides a document library. A reader imports a
+PDF with a text layer or a UTF-8 TXT file, previews the text, and builds
+an index for that document. Hybrid retrieval searches the selected
+document and links each PDF excerpt to its source page. TXT results cite
+line ranges. During PDF indexing, the extractor excludes standalone page
+numbers whose positions match a page margin and preserves the offsets of
+the remaining source text. The library keeps the original file so the
+reader can rebuild an obsolete or damaged index. If the response to an
+import is lost, the reader can retry from the original file selection.
+Importing the same bytes again reuses the catalogue entry.
+% Implementation and regression tests: apps/document_library.py, apps/library.js,
+% src/simcse_lab/retrieval/library.py, tests/test_document_library.py.
+
+On the imported PDF of Decision 1175/QD-KHTN, Hybrid returned the correct
+article, clause and page with all required evidence at rank one for four
+of four answerable development questions. BM25 met the same criterion
+for three of those four questions. The remaining development question
+was out of scope and still returned ranked excerpts. This comparison
+covers a single imported document and the fixed development questions.
+% Development replay: experiments/application/results/workspace-audit/2026-12-04-document-library-fh.json.
 
 \subsection{CPU Retrieval Latency}
 We measured retrieval on Windows using an AMD Ryzen 7 7735HS and

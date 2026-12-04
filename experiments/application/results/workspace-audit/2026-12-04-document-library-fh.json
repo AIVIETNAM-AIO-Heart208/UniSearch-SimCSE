@@ -1,0 +1,676 @@
+{
+  "split": "hcmus-development/document-library",
+  "base_commit": "95df6b85200ed05bb8f14a0ef733978dac2144f1",
+  "baseline": {
+    "path": "experiments/application/results/workspace-audit/2026-12-04-document-library.json",
+    "sha256_lf": "064d2698b5defa1a37e83b0d7785aaf3c5dc2930d743dc39092f13a2fcdd859d",
+    "commit": "95df6b85200ed05bb8f14a0ef733978dac2144f1"
+  },
+  "inputs": {
+    "pdf": {
+      "name": "Quy_che_dao_tao_2021_QD1175.pdf",
+      "sha256": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd"
+    },
+    "pilot": {
+      "path": "data/development/clause-scope-pilot.jsonl",
+      "sha256": "3ffd896f4fa645c84cbf1a85e3c016672cea4e1d34d5062a8c25d820b0525fd0"
+    }
+  },
+  "config": {
+    "model_revision": "608779b86741a8acd8c8d38132974ff04086b138",
+    "snapshot_sha256": {
+      "model.safetensors": "2559811f500b42fa23b8fe313d94a9503299aff1f0e0f58fdd4824571cb4423c",
+      "config.json": "4bc82a39c36f328f3fbcbfd83c26d00621b396ac7e9ff1a38cfa7c70d88fa608",
+      "vocab.txt": "dffd7543c401fb6567253ae7c3313004532c33d062525250049c616544bad777",
+      "bpe.codes": "9dfe53fb8abbddd3387da99641c36e00bee757a3679aad9cf0a7cdc4b30f6ef8",
+      "tokenizer_config.json": "f80601760ebdd7737e988a60bb3c14bca12a6786c06e84c99bd2f3329ad80fa0",
+      "special_tokens_map.json": "7638f5bbbe86ef6d604ef28ad3647dc690d6d117c81c0d63e885416be8da1150",
+      "added_tokens.json": "895678a80ea84920b4240c0616a1b0b086368c7ca3cbacb80996a2b30b4f2b67"
+    },
+    "device": "cpu",
+    "threads": 4,
+    "weight_bm25": 0.6,
+    "top_k": 3,
+    "index_version": 6,
+    "scale_degenerate_excerpt_scores": true
+  },
+  "environment": {
+    "python": "3.11.9",
+    "packages": {
+      "numpy": "1.23.5",
+      "pypdf": "6.10.0",
+      "pyvi": "0.1.1",
+      "rank-bm25": "0.2.2",
+      "torch": "2.5.1",
+      "transformers": "4.46.3"
+    }
+  },
+  "source_sha256": {
+    "experiments/application/compare_document_library.py": "d92b58edbae7049b5f6d128c069fe972f86949634670d71812d2e777af1cb82b",
+    "experiments/application/compare_clause_scope.py": "3d58ea11d5789b2d1d1af5eeb8bfcf9f704b7019f085d380055091a6cde35df3",
+    "apps/document_library.py": "fbd78b1d1d5512dcbcff7067aaf90d737d34b93771c8b7692002d6c8440731ab",
+    "src/simcse_lab/model/encoders.py": "a970d8c89d139b123a4c8f1b4222df9430dd343c412b9c0924fce14c63cfb2d8",
+    "src/simcse_lab/retrieval/library.py": "99e718e713b825741e6bf265f6a0eabfa8aca1a4d50fa16ce5ef50b19c3e62b9",
+    "src/simcse_lab/retrieval/ingest.py": "77052dac791a97b81a040682f04307adc3b0798a98f4eb862c7daabdcc3d075e",
+    "src/simcse_lab/retrieval/preprocess.py": "718018c179c564f182acec36b8af8c6fdd912d983236637626e208f4c2fafa12",
+    "src/simcse_lab/retrieval/search.py": "016826a007c799085dc5a999e97be40846b7e7f4799571258824945fe4fab806"
+  },
+  "summary": {
+    "planned": 5,
+    "completed": 5,
+    "in_scope": 4,
+    "full_evidence_at_1": {
+      "bm25": {
+        "before": 3,
+        "after": 3
+      },
+      "hybrid": {
+        "before": 4,
+        "after": 4
+      }
+    }
+  },
+  "cases": [
+    {
+      "qid": "pilot-01",
+      "question": "Em đang đọc quy chế năm 2021. Nếu cả môn dồn vào vài buổi thì một ngày thầy được xếp nhiều nhất mấy giờ cho riêng môn đó?",
+      "scope": "in",
+      "gold_passages": [
+        {
+          "clause_id": "hcmus-qcdt-2021:dieu-6:khoan-6",
+          "article": 6,
+          "clause": 6,
+          "page": 5
+        }
+      ],
+      "required_phrases": [
+        "lịch học tập trung",
+        "không vượt quá 15 giờ/tuần và 4 giờ/ngày"
+      ],
+      "bm25": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000040",
+            "article": 6,
+            "clause": 6,
+            "page": 5
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000003",
+            "article": null,
+            "clause": null,
+            "page": 1
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 6,
+            "clause": 6,
+            "page": 5,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000038",
+            "score": 13.972134064688603,
+            "excerpt": "6. Thời khoá biểu thể hiện thời gian, địa điểm, hoạt động dạy và học của từng \nlớp thuộc các khoá học, hình thức và chương trình đào tạo. Thời khóa biểu của các \nlớp học phần bình thường được bố trí đều trong các tuần của học kỳ. Trong trường \nhợp cần thiết phải xếp lịch học tập trung thời gian, số giờ giảng đối với một học phần \nbất kỳ không vượt quá 15 giờ/tuần và 4 giờ/ngày."
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000009",
+            "score": 13.580625459334483,
+            "excerpt": "1. Chương trình đào tạo được xây dựng theo đơn vị tín chỉ, cấu trúc từ các môn \nhọc hoặc học phần (sau đây gọi chung là học phần), trong đó phải có đủ các học \nphần bắt buộc và đáp ứng chuẩn chương trình đào tạo theo quy định hiện hành của \nBộ Giáo dục và Đào tạo. Trong trường hợp đào tạo song ngành hoặc ngành chính - \nngành phụ, chương trình đào tạo phải thể hiện rõ khối lượng học tập chung và riêng \ntheo từng ngành."
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000002",
+            "score": 13.504410493410234,
+            "excerpt": "QUY CHẾ ĐÀO TẠO TRÌNH ĐỘ ĐẠI HỌC \n(Ban hành kèm theo Quyết định số 1175/QĐ-KHTN ngày 24 tháng 9 năm 2021 \ncủa Hiệu trưởng Trường Đại học Khoa học Tự nhiên – ĐHQG-HCM)"
+          }
+        ],
+        "full_evidence_at_1_before": true,
+        "full_evidence_at_1_after": true,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000040",
+            "article": 6,
+            "clause": 6,
+            "page": 5
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000030",
+            "article": 5,
+            "clause": 1,
+            "page": 4
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 6,
+            "clause": 6,
+            "page": 5,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000038",
+            "score": 1.0,
+            "excerpt": "6. Thời khoá biểu thể hiện thời gian, địa điểm, hoạt động dạy và học của từng \nlớp thuộc các khoá học, hình thức và chương trình đào tạo. Thời khóa biểu của các \nlớp học phần bình thường được bố trí đều trong các tuần của học kỳ. Trong trường \nhợp cần thiết phải xếp lịch học tập trung thời gian, số giờ giảng đối với một học phần \nbất kỳ không vượt quá 15 giờ/tuần và 4 giờ/ngày."
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000009",
+            "score": 0.8831634043542984,
+            "excerpt": "1. Chương trình đào tạo được xây dựng theo đơn vị tín chỉ, cấu trúc từ các môn \nhọc hoặc học phần (sau đây gọi chung là học phần), trong đó phải có đủ các học \nphần bắt buộc và đáp ứng chuẩn chương trình đào tạo theo quy định hiện hành của \nBộ Giáo dục và Đào tạo. Trong trường hợp đào tạo song ngành hoặc ngành chính - \nngành phụ, chương trình đào tạo phải thể hiện rõ khối lượng học tập chung và riêng \ntheo từng ngành."
+          },
+          {
+            "article": 5,
+            "clause": 1,
+            "page": 4,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000029",
+            "score": 0.8233842359135672,
+            "excerpt": "1. Đào tạo chính quy \na) Các hoạt động giảng dạy được thực hiện tại Trường, riêng những hoạt động \nthực hành, thực tập, trải nghiệm thực tế và giảng dạy trực tuyến có thể thực hiện \nngoài Trường; \nb) Thời gian tổ chức hoạt động giảng dạy trong khoảng từ 06 giờ đến 20 giờ \ncác ngày trong tuần từ thứ 2 đến thứ 7; thời gian tổ chức những hoạt động đặc thù \ncủa chương trình đào tạo được thực hiện theo quy định của cơ sở đào tạo."
+          }
+        ],
+        "full_evidence_at_1_before": true,
+        "full_evidence_at_1_after": true,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      }
+    },
+    {
+      "qid": "pilot-03",
+      "question": "Theo bản năm 2021, ai quyết định công khai đến mức nào ý kiến góp ý của tụi em về lớp học?",
+      "scope": "in",
+      "gold_passages": [
+        {
+          "clause_id": "hcmus-qcdt-2021:dieu-8:khoan-3:2",
+          "article": 8,
+          "clause": 3,
+          "page": 7
+        }
+      ],
+      "required_phrases": [
+        "hiệu trưởng ban hành quy định về việc lấy ý kiến phản hồi",
+        "mức độ, hình thức công khai"
+      ],
+      "bm25": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000054",
+            "article": 8,
+            "clause": 3,
+            "page": 7
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000003",
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000091",
+            "article": 15,
+            "clause": 2,
+            "page": 12
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 8,
+            "clause": 3,
+            "page": 7,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000051",
+            "score": 21.10842247705342,
+            "excerpt": "3. Các quy định về tổ chức đào tạo \na) Hiệu trưởng ban hành quy định về triển khai công tác đào tạo bậc đại học hệ \nchính quy các chương trình. \nb) Hiệu trưởng ban hành quy định về việc lấy ý kiến phản hồi của người học về \ncác điều kiện bảo đảm chất lượng, hiệu quả học tập đối với tất cả các lớp học của cơ \nsở đào tạo và việc công khai ý kiến phản hồi của người học, bao gồm nội dung, mức \nđộ, hình thức công khai."
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000002",
+            "score": 11.399911184122491,
+            "excerpt": "QUY CHẾ ĐÀO TẠO TRÌNH ĐỘ ĐẠI HỌC \n(Ban hành kèm theo Quyết định số 1175/QĐ-KHTN ngày 24 tháng 9 năm 2021 \ncủa Hiệu trưởng Trường Đại học Khoa học Tự nhiên – ĐHQG-HCM)"
+          },
+          {
+            "article": 15,
+            "clause": 2,
+            "page": 12,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000088",
+            "score": 10.131841131559828,
+            "excerpt": "2. Cách tính điểm trung bình và xếp loại  \na) Điểm trung bình hoặc điểm trung bình tích lũy của học kỳ, năm học, khóa \nhọc được tính theo công thức sau: \n \n\n\n\n N\n1i\ni\nN\n1i\nii\nn\nn.a\nA  \nTrong đó:  \nA là điểm trung bình \nai là điểm học phần của học phần thứ i  \nni là số tín chỉ của học phần thứ i  \nN là tổng số học phần  \nb) Điểm trung bình học kỳ và điểm trung bình tích lũy được sử dụng để xét thôi \nhọc, xét cảnh báo học tập, xếp loại học lực và xếp hạng tốt nghiệp. Kết quả học tập \nhọc kỳ và kết quả tốt nghiệp được phân loại theo điểm như sau: \n- Áp dụng từ khóa tuyển 2021 trở về sau: \nĐiểm trung bình  Xếp loại/hạng a. Loại đạt \nTừ 9 đến 10 Xuất sắc \nTừ 8 đến cận 9 Giỏi \nTừ 7 đến cận 8 Khá \nTừ 5 đến cận 7 Trung bình \nb. Loại không đạt Xếp loại \nTừ 4 đến cận 5 Yếu \nDưới 4 Kém"
+          }
+        ],
+        "full_evidence_at_1_before": true,
+        "full_evidence_at_1_after": true,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000054",
+            "article": 8,
+            "clause": 3,
+            "page": 7
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000003",
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000104",
+            "article": 17,
+            "clause": 4,
+            "page": 14
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 8,
+            "clause": 3,
+            "page": 7,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000051",
+            "score": 1.0,
+            "excerpt": "3. Các quy định về tổ chức đào tạo \na) Hiệu trưởng ban hành quy định về triển khai công tác đào tạo bậc đại học hệ \nchính quy các chương trình. \nb) Hiệu trưởng ban hành quy định về việc lấy ý kiến phản hồi của người học về \ncác điều kiện bảo đảm chất lượng, hiệu quả học tập đối với tất cả các lớp học của cơ \nsở đào tạo và việc công khai ý kiến phản hồi của người học, bao gồm nội dung, mức \nđộ, hình thức công khai."
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000002",
+            "score": 0.6107784712286007,
+            "excerpt": "QUY CHẾ ĐÀO TẠO TRÌNH ĐỘ ĐẠI HỌC \n(Ban hành kèm theo Quyết định số 1175/QĐ-KHTN ngày 24 tháng 9 năm 2021 \ncủa Hiệu trưởng Trường Đại học Khoa học Tự nhiên – ĐHQG-HCM)"
+          },
+          {
+            "article": 17,
+            "clause": 4,
+            "page": 14,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000100",
+            "score": 0.4889737783057322,
+            "excerpt": "4. Hiệu trưởng ban hành quyết định thành lập Hội đồng xét tốt nghiệp để điều \nhành công tác xét tốt nghiệp. Thành phần của Hội đồng xét tốt nghiệp gồm có: Chủ \ntịch Hội đồng là Hiệu Trưởng hoặc phó Hiệu Trưởng; Trưởng phòng Đào tạo làm \nủy viên thường trực; các thành viên khác là Trưởng Khoa chuyên môn, phó Trưởng \nPhòng Đào tạo, Trưởng Phòng Công tác sinh viên làm ủy viên."
+          }
+        ],
+        "full_evidence_at_1_before": true,
+        "full_evidence_at_1_after": true,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      }
+    },
+    {
+      "qid": "pilot-05",
+      "question": "Em xem lại quy chế 2021 để chuẩn bị nhận bằng. Giấy phát kèm có ghi kết quả riêng của từng môn em đã học không?",
+      "scope": "in",
+      "gold_passages": [
+        {
+          "clause_id": "hcmus-qcdt-2021:dieu-18:khoan-4",
+          "article": 18,
+          "clause": 4,
+          "page": 15
+        }
+      ],
+      "required_phrases": [
+        "bảng điểm theo từng học phần",
+        "phát kèm theo bằng tốt nghiệp"
+      ],
+      "bm25": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000112",
+            "article": 18,
+            "clause": 4,
+            "page": 15
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000003",
+            "article": null,
+            "clause": null,
+            "page": 1
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 18,
+            "clause": 4,
+            "page": 15,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000108",
+            "score": 26.142799319659517,
+            "excerpt": "4. Kết quả học tập của sinh viên được ghi vào bảng điểm theo từng học phần \nvà phát kèm theo bằng tốt nghiệp."
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000009",
+            "score": 11.442070303388833,
+            "excerpt": "1. Chương trình đào tạo được xây dựng theo đơn vị tín chỉ, cấu trúc từ các môn \nhọc hoặc học phần (sau đây gọi chung là học phần), trong đó phải có đủ các học \nphần bắt buộc và đáp ứng chuẩn chương trình đào tạo theo quy định hiện hành của \nBộ Giáo dục và Đào tạo. Trong trường hợp đào tạo song ngành hoặc ngành chính - \nngành phụ, chương trình đào tạo phải thể hiện rõ khối lượng học tập chung và riêng \ntheo từng ngành."
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000002",
+            "score": 11.243513084062121,
+            "excerpt": "QUY CHẾ ĐÀO TẠO TRÌNH ĐỘ ĐẠI HỌC \n(Ban hành kèm theo Quyết định số 1175/QĐ-KHTN ngày 24 tháng 9 năm 2021 \ncủa Hiệu trưởng Trường Đại học Khoa học Tự nhiên – ĐHQG-HCM)"
+          }
+        ],
+        "full_evidence_at_1_before": true,
+        "full_evidence_at_1_after": true,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000112",
+            "article": 18,
+            "clause": 4,
+            "page": 15
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000080",
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 18,
+            "clause": 4,
+            "page": 15,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000108",
+            "score": 1.0,
+            "excerpt": "4. Kết quả học tập của sinh viên được ghi vào bảng điểm theo từng học phần \nvà phát kèm theo bằng tốt nghiệp."
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000009",
+            "score": 0.6031486891033955,
+            "excerpt": "1. Chương trình đào tạo được xây dựng theo đơn vị tín chỉ, cấu trúc từ các môn \nhọc hoặc học phần (sau đây gọi chung là học phần), trong đó phải có đủ các học \nphần bắt buộc và đáp ứng chuẩn chương trình đào tạo theo quy định hiện hành của \nBộ Giáo dục và Đào tạo. Trong trường hợp đào tạo song ngành hoặc ngành chính - \nngành phụ, chương trình đào tạo phải thể hiện rõ khối lượng học tập chung và riêng \ntheo từng ngành."
+          },
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000077",
+            "score": 0.5956652501552242,
+            "excerpt": "1. Sinh viên đã đạt hoặc có điểm đạt một học phần ở một trường khác nếu muốn \nxin miễn học đối với học phần đó thì phải làm đơn kèm theo xác nhận về nội dung \nđề cương, số tiết học, số tín chỉ và điểm học phần để gửi cho Trường vào đầu học"
+          }
+        ],
+        "full_evidence_at_1_before": true,
+        "full_evidence_at_1_after": true,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      }
+    },
+    {
+      "qid": "pilot-15",
+      "question": "Em học một môn thực hành. Khi chốt điểm môn đó, điểm chuyên cần của em có được tính là một phần riêng không?",
+      "scope": "in",
+      "gold_passages": [
+        {
+          "clause_id": "hcmus-qcdt-2021:dieu-9:khoan-2",
+          "article": 9,
+          "clause": 2,
+          "page": 8
+        }
+      ],
+      "required_phrases": [
+        "loại học phần thực hành",
+        "các điểm thành phần bao gồm",
+        "điểm chuyên cần"
+      ],
+      "bm25": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000059",
+            "article": 9,
+            "clause": 2,
+            "page": 8
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000089",
+            "article": 15,
+            "clause": 1,
+            "page": 11
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000009",
+            "score": 20.13109917032191,
+            "excerpt": "1. Chương trình đào tạo được xây dựng theo đơn vị tín chỉ, cấu trúc từ các môn \nhọc hoặc học phần (sau đây gọi chung là học phần), trong đó phải có đủ các học \nphần bắt buộc và đáp ứng chuẩn chương trình đào tạo theo quy định hiện hành của \nBộ Giáo dục và Đào tạo. Trong trường hợp đào tạo song ngành hoặc ngành chính - \nngành phụ, chương trình đào tạo phải thể hiện rõ khối lượng học tập chung và riêng \ntheo từng ngành."
+          },
+          {
+            "article": 9,
+            "clause": 2,
+            "page": 8,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000056",
+            "score": 18.621769595987534,
+            "excerpt": "2. Đối với loại học phần thực hành: sinh viên phải tham dự đầy đủ các bài thực \nhành. Điểm tổng hợp đánh giá học phần là các điểm thành phần bao gồm: điểm các \nbài thực hành trong học kỳ, điểm chuyên cần, điểm bài thi thực hành cuối kỳ."
+          },
+          {
+            "article": 15,
+            "clause": 1,
+            "page": 11,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000086",
+            "score": 18.066457157178633,
+            "excerpt": "1. Kết quả học tập của sinh viên được đánh giá sau từng học kỳ, sau từng năm \nhọc, hoặc khóa học của các học phần nằm trong yêu cầu của chương trình đào tạo \nmà sinh viên đã học tương ứng với hai cách tính điểm trung bình như sau: \na) Điểm trung bình: là điểm trung bình của những học phần mà sinh viên đã \nhọc trong một học kỳ, trong một năm học hoặc tính từ đầu khóa học được tính theo \nđiểm chính thức của học phần và trọng số là số tín chỉ của học phần đó. \nb) Điểm trung bình tích lũy: là điểm trung bình của những học phần mà sinh \nviên đã đạt trong một học kỳ, trong một năm học hoặc tính từ đầu khóa học được \ntính theo điểm chính thức của học phần và trọng số là số tín chỉ của học phần đó."
+          }
+        ],
+        "full_evidence_at_1_before": false,
+        "full_evidence_at_1_after": false,
+        "missing_phrases_at_1_after": [
+          "loại học phần thực hành",
+          "các điểm thành phần bao gồm",
+          "điểm chuyên cần"
+        ],
+        "regression_reasons": []
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000059",
+            "article": 9,
+            "clause": 2,
+            "page": 8
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000089",
+            "article": 15,
+            "clause": 1,
+            "page": 11
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 9,
+            "clause": 2,
+            "page": 8,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000056",
+            "score": 0.9550149876597054,
+            "excerpt": "2. Đối với loại học phần thực hành: sinh viên phải tham dự đầy đủ các bài thực \nhành. Điểm tổng hợp đánh giá học phần là các điểm thành phần bao gồm: điểm các \nbài thực hành trong học kỳ, điểm chuyên cần, điểm bài thi thực hành cuối kỳ."
+          },
+          {
+            "article": 15,
+            "clause": 1,
+            "page": 11,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000086",
+            "score": 0.9054684671123231,
+            "excerpt": "1. Kết quả học tập của sinh viên được đánh giá sau từng học kỳ, sau từng năm \nhọc, hoặc khóa học của các học phần nằm trong yêu cầu của chương trình đào tạo \nmà sinh viên đã học tương ứng với hai cách tính điểm trung bình như sau: \na) Điểm trung bình: là điểm trung bình của những học phần mà sinh viên đã \nhọc trong một học kỳ, trong một năm học hoặc tính từ đầu khóa học được tính theo \nđiểm chính thức của học phần và trọng số là số tín chỉ của học phần đó. \nb) Điểm trung bình tích lũy: là điểm trung bình của những học phần mà sinh \nviên đã đạt trong một học kỳ, trong một năm học hoặc tính từ đầu khóa học được \ntính theo điểm chính thức của học phần và trọng số là số tín chỉ của học phần đó."
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000009",
+            "score": 0.8946372917645622,
+            "excerpt": "1. Chương trình đào tạo được xây dựng theo đơn vị tín chỉ, cấu trúc từ các môn \nhọc hoặc học phần (sau đây gọi chung là học phần), trong đó phải có đủ các học \nphần bắt buộc và đáp ứng chuẩn chương trình đào tạo theo quy định hiện hành của \nBộ Giáo dục và Đào tạo. Trong trường hợp đào tạo song ngành hoặc ngành chính - \nngành phụ, chương trình đào tạo phải thể hiện rõ khối lượng học tập chung và riêng \ntheo từng ngành."
+          }
+        ],
+        "full_evidence_at_1_before": true,
+        "full_evidence_at_1_after": true,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      }
+    },
+    {
+      "qid": "pilot-16",
+      "question": "Em gửi bưu thiếp từ Việt Nam sang Nhật thì phải dán tem quốc tế mệnh giá bao nhiêu?",
+      "scope": "far_out",
+      "gold_passages": [],
+      "required_phrases": [],
+      "bm25": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000080",
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000002",
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000121",
+            "article": 19,
+            "clause": 3,
+            "page": 15
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000077",
+            "score": 8.60320787082875,
+            "excerpt": "1. Sinh viên đã đạt hoặc có điểm đạt một học phần ở một trường khác nếu muốn \nxin miễn học đối với học phần đó thì phải làm đơn kèm theo xác nhận về nội dung \nđề cương, số tiết học, số tín chỉ và điểm học phần để gửi cho Trường vào đầu học"
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000001",
+            "score": 7.148211810773749,
+            "excerpt": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM \nĐộc lập - Tự do - Hạnh phúc"
+          },
+          {
+            "article": 19,
+            "clause": 3,
+            "page": 15,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000117",
+            "score": 4.861845176770096,
+            "excerpt": "3. Khi kết thúc thời gian xin nghỉ học tạm thời, nếu sinh viên muốn được tiếp \nnhận trở lại học tập tại Trường thì phải làm đơn xin học lại theo quy định."
+          }
+        ],
+        "full_evidence_at_1_before": null,
+        "full_evidence_at_1_after": null,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000080",
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000002",
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000126",
+            "article": 20,
+            "clause": 1,
+            "page": 16
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000077",
+            "score": 0.9667142234251896,
+            "excerpt": "1. Sinh viên đã đạt hoặc có điểm đạt một học phần ở một trường khác nếu muốn \nxin miễn học đối với học phần đó thì phải làm đơn kèm theo xác nhận về nội dung \nđề cương, số tiết học, số tín chỉ và điểm học phần để gửi cho Trường vào đầu học"
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000001",
+            "score": 0.6412734326851168,
+            "excerpt": "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM \nĐộc lập - Tự do - Hạnh phúc"
+          },
+          {
+            "article": 20,
+            "clause": null,
+            "page": 16,
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000120",
+            "score": 0.6400888280371655,
+            "excerpt": "Điều 20. Chuyển chương trình, chuyển trường"
+          }
+        ],
+        "full_evidence_at_1_before": null,
+        "full_evidence_at_1_after": null,
+        "missing_phrases_at_1_after": [],
+        "regression_reasons": []
+      },
+      "out_of_scope_html": "<article class=\"library-card\"><h3><span class=\"rank-badge\">1</span>Điều 13 · Khoản 1</h3><p class=\"library-excerpt\">1. Sinh viên đã đạt hoặc có điểm đạt một học phần ở một trường khác nếu muốn \nxin miễn học đối với học phần đó thì phải làm đơn kèm theo xác nhận về nội dung \nđề cương, số tiết học, số tín chỉ và điểm học phần để gửi cho Trường vào đầu học</p><p class=\"library-source\">Quy_che_dao_tao_2021_QD1175.pdf · Trang 10 <a href=\"./library-pdf/951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd#page=10\" target=\"_blank\" rel=\"noopener\">Mở trang 10</a></p></article><article class=\"library-card\"><h3><span class=\"rank-badge\">2</span>Trang 1</h3><p class=\"library-excerpt\">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM \nĐộc lập - Tự do - Hạnh phúc</p><p class=\"library-source\">Quy_che_dao_tao_2021_QD1175.pdf · Trang 1 <a href=\"./library-pdf/951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd#page=1\" target=\"_blank\" rel=\"noopener\">Mở trang 1</a></p></article><article class=\"library-card\"><h3><span class=\"rank-badge\">3</span>Điều 20</h3><p class=\"library-excerpt\">Điều 20. Chuyển chương trình, chuyển trường</p><p class=\"library-source\">Quy_che_dao_tao_2021_QD1175.pdf · Trang 16 <a href=\"./library-pdf/951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd#page=16\" target=\"_blank\" rel=\"noopener\">Mở trang 16</a></p></article>"
+    }
+  ]
+}
