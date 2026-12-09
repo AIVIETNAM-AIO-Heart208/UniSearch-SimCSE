@@ -537,6 +537,8 @@ def main():
     parser.add_argument("--corpus", type=Path, required=True)
     parser.add_argument("--d1-corpus", type=Path, help="ViRHE4QA source or chunk JSONL for the D1 tab")
     parser.add_argument("--model-path", type=Path, required=True)
+    parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto",
+                        help="SimCSE encoder device (default: CUDA when available, otherwise CPU)")
     parser.add_argument("--weight", type=float)
     parser.add_argument("--threshold", type=float)
     parser.add_argument("--library-path", type=Path, default=Path("outputs/document-library"),
@@ -562,9 +564,26 @@ def main():
     else:
         from document_library import library_pdf_route
 
+    device = args.device
+    if device != "cpu":
+        if torch.cuda.is_available():
+            device = "cuda"
+        elif device == "cuda":
+            parser.error("CUDA is unavailable. Run python -c \"import torch; print(torch.cuda.is_available())\" "
+                         "with the demo's Python and check the PyTorch CUDA installation and NVIDIA driver.")
+        else:
+            device = "cpu"
+
+    if device == "cuda":
+        print(f"SimCSE encoder: CUDA ({torch.cuda.get_device_name()})", flush=True)
+    elif args.device == "auto":
+        print("SimCSE encoder: CPU (CUDA unavailable in this Python environment)", flush=True)
+    else:
+        print("SimCSE encoder: CPU", flush=True)
+
     torch.set_num_threads(4)
     verify_snapshot(args.model_path)
-    encoder = SimCSEEncoder(str(args.model_path), "cpu")
+    encoder = SimCSEEncoder(str(args.model_path), device)
     try:
         d1_chunks = _load_d1_chunks(d1_path, encoder.count_tokens) if d1_path is not None else []
     except (OSError, ValueError) as exc:

@@ -15,6 +15,59 @@ from simcse_lab.retrieval.hcmus import prepare_corpus, regulation_articles
 from simcse_lab.retrieval.search import RetrievalIndex
 
 
+@pytest.mark.parametrize(
+    "arguments, cuda_available, expected",
+    [
+        ([], True, "cuda"),
+        ([], False, "cpu"),
+        (["--device", "cpu"], True, "cpu"),
+        (["--device", "cuda"], True, "cuda"),
+        (["--device", "cuda"], False, None),
+    ],
+)
+def test_cli_encoder_device(arguments, cuda_available, expected, tmp_path, monkeypatch, capsys):
+    import torch
+    from apps import app
+
+    corpus = tmp_path / "corpus.jsonl"
+    corpus.write_text("\n".join(
+        json.dumps({"article_id": i, "topic_id": i % 26}) for i in range(51)
+    ), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", [
+        "app.py", "--corpus", str(corpus), "--model-path", "fixture", *arguments,
+    ])
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: cuda_available)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda: "Test GPU")
+    monkeypatch.setattr(torch, "set_num_threads", lambda _: None)
+    monkeypatch.setattr(app, "verify_snapshot", lambda _: None)
+    devices = []
+
+    class EncoderSelected(Exception):
+        pass
+
+    def capture_encoder(_path, device):
+        devices.append(device)
+        raise EncoderSelected
+
+    monkeypatch.setattr(app, "SimCSEEncoder", capture_encoder)
+    if expected is None:
+        with pytest.raises(SystemExit) as exc:
+            app.main()
+        assert exc.value.code == 2
+        assert devices == []
+        assert "CUDA is unavailable" in capsys.readouterr().err
+    else:
+        with pytest.raises(EncoderSelected):
+            app.main()
+        assert devices == [expected]
+        output = capsys.readouterr().out
+        assert f"SimCSE encoder: {expected.upper()}" in output
+        if expected == "cuda":
+            assert "Test GPU" in output
+        elif not arguments:
+            assert "CUDA unavailable" in output
+
+
 class PassageHTML(HTMLParser):
     def __init__(self, html):
         super().__init__()

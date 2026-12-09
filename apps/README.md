@@ -86,6 +86,28 @@ Nếu môi trường demo đã có từ trước khi thêm tab tài liệu, cậ
 
 Hai tham số lấy từ [cấu hình đã chốt trên D1-dev](../experiments/external_dataset/results/D1-dev-tuning/handoff.md). Khi bỏ trọng số, tab tra cứu dùng dense SimCSE-VN. Khi bỏ ngưỡng, tab này báo chưa cấu hình cảnh báo.
 
+### Chọn CPU hoặc GPU
+
+Mặc định `--device auto` dùng CUDA cho encoder SimCSE-VN khi PyTorch nhận GPU NVIDIA. Nếu CUDA không khả dụng, app chọn CPU. Terminal in `SimCSE encoder: CUDA (tên GPU)` hoặc `SimCSE encoder: CPU` khi khởi động.
+
+Trên máy Windows có GPU NVIDIA và driver tương thích CUDA 12.4, có thể cài bản PyTorch CUDA 2.5.1 vào chính môi trường demo. Chạy lệnh cài một lần từ gốc repo.
+
+```powershell
+$d1Python = '.\outputs\demo-venv\Scripts\python.exe'
+& $d1Python -E -m pip install --index-url https://download.pytorch.org/whl/cu124 'torch==2.5.1+cu124'
+& $d1Python -E -c "import torch; print(torch.__version__, torch.cuda.is_available())"
+```
+
+Chọn một trong ba lệnh mở app dưới đây.
+
+```powershell
+$d1Python = '.\outputs\demo-venv\Scripts\python.exe'
+$demoArgs = @('apps/app.py', '--model-path', 'outputs/d1-model', '--corpus', 'data/processed/d2/corpus.jsonl', '--weight', '0.6', '--threshold', '0.6201629042625427')
+& $d1Python -E @demoArgs               # Mặc định ưu tiên CUDA
+& $d1Python -E @demoArgs --device cuda # Báo lỗi nếu thiếu CUDA
+& $d1Python -E @demoArgs --device cpu  # Chọn CPU
+```
+
 ## Kiểm thử tích hợp
 
 Dùng Python 3.11 trong môi trường demo đã cài ở trên và Google Chrome. Lệnh dưới cài các phụ thuộc của bộ test đầy đủ, gồm Playwright cho Chrome và thư viện kiểm MP4. Ca đối chiếu với mã SimCSE gốc cần bản mã tại phiên bản ghim của [quy trình tái hiện](../experiments/reproduction/README.md).
