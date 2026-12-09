@@ -1,0 +1,525 @@
+{
+  "migrated_from_index_version": 4,
+  "v4_requires_rebuild": true,
+  "index_version": 5,
+  "baseline": "experiments/application/results/workspace-audit/2026-12-04-document-library-abcd.json",
+  "baseline_commit": "95df6b85200ed05bb8f14a0ef733978dac2144f1",
+  "env": {
+    "python": "3.11.9",
+    "threads": 4,
+    "device": "cpu",
+    "dependencies": {
+      "torch": "2.5.1",
+      "numpy": "1.23.5",
+      "pypdf": "6.10.0",
+      "rank-bm25": "0.2.2",
+      "transformers": "4.46.3",
+      "pyvi": "0.1.1",
+      "gradio": "5.49.1",
+      "playwright": "1.56.0"
+    }
+  },
+  "pdf": {
+    "name": "Quy_che_dao_tao_2021_QD1175.pdf",
+    "sha256": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd",
+    "pages": 18,
+    "chunks_before": 149,
+    "chunks_after": 144,
+    "filtered_header_page_numbers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18
+    ],
+    "standalone_numeric_chunks_after": 0,
+    "confirmed_references": [
+      {
+        "page": 10,
+        "article": 11,
+        "clause": 1,
+        "retained_phrases": [
+          "Thang điểm 10 Điểm 4 Điểm chữ",
+          "<3,0 0,0 F"
+        ]
+      },
+      {
+        "page": 13,
+        "article": 15,
+        "clause": 2,
+        "retained_phrases": [
+          "Từ 7 đến cận 8 Khá"
+        ]
+      },
+      {
+        "page": 14,
+        "article": 17,
+        "clause": 3,
+        "retained_phrases": [
+          "Sinh viên được xét và công nhận tốt nghiệp"
+        ],
+        "retained_points": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ]
+      }
+    ]
+  },
+  "pilot": {
+    "path": "data/development/clause-scope-pilot.jsonl",
+    "sha256": "3ffd896f4fa645c84cbf1a85e3c016672cea4e1d34d5062a8c25d820b0525fd0"
+  },
+  "model_revision": "608779b86741a8acd8c8d38132974ff04086b138",
+  "weight_bm25": 0.6,
+  "k": 3,
+  "two_page_appendix_fixture": {
+    "sha256": "5602aceeee7e75520761b7c6272e22402b7d976a2b8733b7c08b39c38c6e4870",
+    "file": "appendix-ef.pdf",
+    "reference": [
+      1,
+      3,
+      1
+    ],
+    "continuation": [
+      2,
+      3,
+      1
+    ],
+    "form": [
+      2,
+      null,
+      null
+    ]
+  },
+  "cases": [
+    {
+      "qid": "pilot-01",
+      "bm25": {
+        "top3_before": [
+          {
+            "article": 6,
+            "clause": 6,
+            "page": 5
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 6,
+            "clause": 6,
+            "page": 5
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          }
+        ],
+        "first_excerpt_evidence_before": true,
+        "first_excerpt_evidence_after": true
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "article": 6,
+            "clause": 6,
+            "page": 5
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": 5,
+            "clause": 1,
+            "page": 4
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 6,
+            "clause": 6,
+            "page": 5
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": 5,
+            "clause": 1,
+            "page": 4
+          }
+        ],
+        "first_excerpt_evidence_before": true,
+        "first_excerpt_evidence_after": true
+      }
+    },
+    {
+      "qid": "pilot-03",
+      "bm25": {
+        "top3_before": [
+          {
+            "article": 8,
+            "clause": 3,
+            "page": 7
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "article": 15,
+            "clause": 2,
+            "page": 12
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 8,
+            "clause": 3,
+            "page": 7
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "article": 15,
+            "clause": 2,
+            "page": 12
+          }
+        ],
+        "first_excerpt_evidence_before": true,
+        "first_excerpt_evidence_after": true
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "article": 8,
+            "clause": 3,
+            "page": 7
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "article": 17,
+            "clause": 4,
+            "page": 14
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 8,
+            "clause": 3,
+            "page": 7
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "article": 17,
+            "clause": 4,
+            "page": 14
+          }
+        ],
+        "first_excerpt_evidence_before": true,
+        "first_excerpt_evidence_after": true
+      }
+    },
+    {
+      "qid": "pilot-05",
+      "bm25": {
+        "top3_before": [
+          {
+            "article": 18,
+            "clause": 4,
+            "page": 15
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 18,
+            "clause": 4,
+            "page": 15
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          }
+        ],
+        "first_excerpt_evidence_before": true,
+        "first_excerpt_evidence_after": true
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "article": 18,
+            "clause": 4,
+            "page": 15
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 18,
+            "clause": 4,
+            "page": 15
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          }
+        ],
+        "first_excerpt_evidence_before": true,
+        "first_excerpt_evidence_after": true
+      }
+    },
+    {
+      "qid": "pilot-15",
+      "bm25": {
+        "top3_before": [
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": 9,
+            "clause": 2,
+            "page": 8
+          },
+          {
+            "article": 15,
+            "clause": 1,
+            "page": 11
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "article": 9,
+            "clause": 2,
+            "page": 8
+          },
+          {
+            "article": 15,
+            "clause": 1,
+            "page": 11
+          }
+        ],
+        "first_excerpt_evidence_before": false,
+        "first_excerpt_evidence_after": false
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "article": 9,
+            "clause": 2,
+            "page": 8
+          },
+          {
+            "article": 15,
+            "clause": 1,
+            "page": 11
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 9,
+            "clause": 2,
+            "page": 8
+          },
+          {
+            "article": 15,
+            "clause": 1,
+            "page": 11
+          },
+          {
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          }
+        ],
+        "first_excerpt_evidence_before": true,
+        "first_excerpt_evidence_after": true
+      }
+    },
+    {
+      "qid": "pilot-16",
+      "bm25": {
+        "top3_before": [
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "article": 19,
+            "clause": 3,
+            "page": 15
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "article": 19,
+            "clause": 3,
+            "page": 15
+          }
+        ],
+        "first_excerpt_evidence_before": null,
+        "first_excerpt_evidence_after": null
+      },
+      "hybrid": {
+        "top3_before": [
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "article": 20,
+            "clause": 1,
+            "page": 16
+          }
+        ],
+        "top3_after": [
+          {
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          },
+          {
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "article": 20,
+            "clause": null,
+            "page": 16
+          }
+        ],
+        "first_excerpt_evidence_before": null,
+        "first_excerpt_evidence_after": null
+      }
+    }
+  ],
+  "first_excerpt_full_evidence_before_after": {
+    "bm25": [
+      3,
+      3
+    ],
+    "hybrid": [
+      4,
+      4
+    ]
+  },
+  "source_sha256": {
+    "src/simcse_lab/retrieval/library.py": "49cd3cbe61f03cb3321ac80bfc74b5a74b09ff86adff0250bd92bc59523256a2",
+    "src/simcse_lab/retrieval/search.py": "016826a007c799085dc5a999e97be40846b7e7f4799571258824945fe4fab806",
+    "apps/document_library.py": "265f13e6a3b00c1e3e94fb2c454ce9fcc33bdf54ec17c28daced8a3479bbd40b",
+    "tests/test_document_library.py": "b17621b323a2d654a6755b42c3b77062bcd51c229c05cb827e06d3d4a2c6a44c",
+    "pyproject.toml": "2cd0cac9f1ab025321d27f290801a3e406b03b9b4cebcd3114d2584cbf1e3649"
+  }
+}

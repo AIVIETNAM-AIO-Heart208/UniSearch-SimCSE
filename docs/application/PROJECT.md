@@ -34,7 +34,7 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 ## 1. Current Status
 
-**Nhóm 14** · **Deadline: 23:59 ngày 11/12/2026** · Cập nhật lần cuối: 2026-11-27 (Codex)
+**Nhóm 14** · **Deadline: 23:59 ngày 11/12/2026** · Cập nhật lần cuối: 2026-12-04 (Codex)
 
 **Repo GitHub:** <https://github.com/AIVIETNAM-AIO-Heart208/UniSearch-SimCSE>. Minh tạo ngày 23/11.
 
@@ -42,6 +42,13 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 **Đã hoàn thành**
 
+- [x] Rà soát nhánh thư viện tài liệu `95df6b8` ngày 04/12. [Điểm, bằng chứng và checklist nghiệm thu](../reviews/checklist-document-library.md)
+- [x] Nghiệm thu các mục A–D của thư viện và chạy kiểm hồi quy HCMUS/D1 trên bản sửa. [Kết quả](../reviews/checklist-document-library.md#kiểm-lại-bản-sửa-ad)
+- [x] Nghiệm thu E–F trên TXT và PDF, kiểm lại QĐ 1175 và nâng chỉ mục thư viện lên v5. [Kết quả](../reviews/checklist-document-library.md#kiểm-lại-bản-sửa-ef)
+- [x] Nghiệm thu G bằng phép phát lại ngoại tuyến trên năm câu phát triển của thư viện. [Lệnh chạy](../../experiments/application/README.md#phát-lại-đối-chiếu-thư-viện-tài-liệu)
+- [x] Nghiệm thu H bằng ca ngắt yêu cầu lập chỉ mục TXT và thử lại trên Chrome. [Kết quả](../reviews/checklist-document-library.md)
+- [x] Nghiệm thu I–J bằng hai cấu hình D1, kiểm bàn phím trên Chrome và chạy lại các đường dùng HCMUS, ViRHE4QA và thư viện. [Kết quả nghiệm thu cuối](../reviews/checklist-document-library.md#kiểm-lại-bản-sửa-ij-và-nghiệm-thu-cuối)
+- [x] Kiểm lại F và H sau rà soát. Chỉ mục v6 giữ đúng số hợp lệ trong PDF. Chrome phục hồi khi mất luồng sự kiện sau khi máy chủ nhận yêu cầu. Báo cáo Application có mô tả và kết quả phát lại của thư viện. [Nghiệm thu](../reviews/checklist-document-library.md#kiểm-lại-f-và-h-sau-rà-soát) · [Báo cáo](../report/sections/application.tex)
 - [x] Thêm [tab tra cứu ViRHE4QA](../../apps/README.md#tra-cứu-virhe4qa) cho demo cục bộ và ghi nguồn cho toàn bộ kết quả theo D-34, D-35.
 - [x] Đối chiếu cách mở khoản điều kiện tốt nghiệp theo khóa trên [bộ phát triển](../../experiments/application/README.md#kiểm-tra-khoản-điều-kiện-tốt-nghiệp).
 - [x] Giải thích kết quả ngay dưới đoạn trích ở cả HCMUS và UIT theo D-38.
@@ -108,6 +115,8 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 1. Minh quay video chính thức từ [tư liệu đã chuẩn bị](../README.md#báo-cáo-và-video).
 2. Khi có bản ghi, Codex kiểm video và đóng gói theo [checklist Phase 4](../PLAN.md#phase-4--hoàn-thiện-và-nộp-bài).
+
+Nếu chọn đưa tab thư viện vào bản demo, đối chiếu phiên bản mã, báo cáo, gói nộp và video với [kết quả nghiệm thu của nhánh](../reviews/checklist-document-library.md#kiểm-lại-f-và-h-sau-rà-soát).
 
 Bản hiện tại tiếp tục phục vụ. Phép thử trên bộ mở đã chỉ ra một trường hợp cả ba cách tìm đồng ý về chủ đề sai. Việc xét thay phiên bản cần bằng chứng trên bộ xác nhận độc lập đã khóa nhãn. [Quy trình xác nhận](../../experiments/application/clause-scope-comparison.md#dữ-liệu-phát-triển-và-nhãn-giữ-kín)
 
@@ -344,7 +353,7 @@ Kết quả của SimCSE-VN **không** phải kết quả của paper. Trong bá
 ```
 [Offline – build index]  (mỗi corpus một index riêng)
 Corpus HCMUS (ứng dụng, D2): data/raw/d2/* + data/d2/documents.yaml (metadata)
-Corpus D1: 297 đoạn trong ViRHE4QA_v2.csv cho truy hồi; bảng nguồn bổ sung tên văn bản khi hiển thị
+Corpus D1 (nếu có): 297 đoạn trong ViRHE4QA_v2.csv; bảng nguồn bổ sung tên văn bản
   → ingest: tách Điều / Khoản → chunk ≤ 256 token → corpus.jsonl
   → preprocess: Unicode NFC → chuẩn hóa dấu thanh (khoá→khóa) → tách từ pyvi
   → BM25 index (token thường hóa)  +  SimCSE-VN embeddings (chuẩn hóa L2) → NumPy cosine
@@ -358,7 +367,13 @@ Câu hỏi → preprocess (cùng hàm) → điểm BM25 và cosine cho mọi chu
   → tối đa 3 chủ đề (kèm Điều/Khoản và trích đoạn theo phiên bản)
   → Confidence: cosine SimCSE của chunk tốt nhất trong Điều đứng đầu < θ  ⇒  cảnh báo "Độ tin cậy thấp"
   → UI: Điều/Khoản · trích đoạn · văn bản · số hiệu · ngày ban hành · phạm vi áp dụng · so sánh BM25
+
+[Thư viện tài liệu cục bộ]
+PDF có lớp chữ hoặc TXT UTF-8 → lập chỉ mục riêng cho tệp → lưu ở outputs/document-library/
+Câu hỏi trong tệp đã chọn → Hybrid → tối đa 3 trích đoạn dẫn trang PDF hoặc dòng TXT
 ```
+
+Khi khởi động app, hai nguồn có sẵn là HCMUS và Tài liệu của tôi. Nếu tìm thấy hoặc chỉ định corpus D1 hợp lệ, app thêm tab ViRHE4QA. Trên màn hình hẹp, nút **Các nguồn tra cứu khác** mở các mục nằm ngoài hàng tab. [Cách cài pypdf, chọn đường dẫn corpus và chạy phép kiểm](../../apps/README.md)
 
 ### 5.2 Vai trò từng thành phần [Proposed]
 
@@ -417,6 +432,12 @@ runs/<method>.jsonl  {qid, ranked: [[article_id, score, best_chunk_id], ...], to
 
 CLI truy hồi nhận corpus, split và danh sách phương pháp. Endpoint Gradio `/search` nhận câu hỏi và khóa (hoặc Tra cứu chung), trả về HTML của tab tra cứu, HTML của tab BM25 và thông báo trạng thái. [Lệnh truy hồi](../../experiments/external_dataset/README.md) · [Giao diện](../../apps/README.md). Khi nạp D1, endpoint `/search_d1` nhận câu hỏi và hệ đào tạo (hoặc Tra cứu chung) và trả HTML chứa trích đoạn, ngữ cảnh và căn cứ văn bản của ViRHE4QA. Manifest E1 lưu đường dẫn và SHA-256 của câu hỏi để [E2](../../experiments/application/README.md#e2-trên-d1-test) và E3 đọc trực tiếp từng lượt chạy.
 
+Tab Tài liệu của tôi chọn trích đoạn từ một tệp đã nhập. Khi một kênh Hybrid có cùng điểm cực đại ở mọi Điều, tab dùng khoảng điểm từng đoạn của kênh đó để chọn trích đoạn. Với nhiều Điều, thứ hạng vẫn dùng điểm tính theo Điều. Dải dòng TXT đếm theo LF, CRLF hoặc CR và giữ offset trên văn bản gốc. Tiêu đề phụ lục có tên bắt đầu bằng chữ hoa sau số hoặc ký hiệu kết thúc phạm vi của Điều/Khoản trước. Với PDF, vị trí ở lề phải khớp đúng dòng số trang trong văn bản trích xuất. Dòng chứa số cùng giá trị trong phần thân vẫn được giữ. Nếu bỏ một dòng giữa hai phần nội dung, mỗi trích đoạn giữ dải offset liên tục trong văn bản gốc. Liên kết mở trang vật lý của PDF nguồn. [Cách tra cứu](../../apps/README.md#tài-liệu-của-tôi)
+
+Khi không nhận được kết quả lập chỉ mục, trình duyệt báo bằng tiếng Việt trong vùng `role=status` và trả tiêu điểm về nút **Lập chỉ mục**. Nếu mất luồng sự kiện sau khi máy chủ nhận yêu cầu, trình duyệt đóng luồng lỗi để lần thử lại mở được luồng mới. Thư viện nhận diện tệp theo SHA-256 nên lần thử lại chọn được mục đã lưu nếu lượt trước đã hoàn tất. Thông báo từ máy chủ về nội dung hoặc định dạng tệp tiếp tục nằm trong vùng trạng thái lập chỉ mục. [Cách thử lại](../../apps/README.md#tài-liệu-của-tôi)
+
+Nút **Các nguồn tra cứu khác** có tên truy cập tiếng Việt và dùng `aria-expanded` để phản ánh trạng thái mở hoặc đóng của danh sách nguồn. Khi chọn nguồn bằng bàn phím, tiêu điểm trở lại nút sau khi danh sách đóng. [Cách dùng bàn phím](../../apps/README.md#trích-đoạn-trên-giao-diện)
+
 Xem [cách xác định mã khi số Khoản lặp](../../data/d2/README.md#mã-điều-và-khoản). Bộ chấm hỗ trợ corpus cũ bằng cách tra Khoản từ offset trong nguồn đã kiểm SHA-256.
 
 Phiếu phát triển HCMUS có thêm vị trí từng đoạn đã đối chiếu với PDF và ghi chú cho thông tin đến từ bên ngoài hai quy chế. [Định dạng và phạm vi sử dụng của phiếu](../../experiments/application/clause-scope-comparison.md#dữ-liệu-phát-triển-và-nhãn-giữ-kín)
@@ -439,6 +460,7 @@ Phiếu phát triển HCMUS có thêm vị trí từng đoạn đã đối chi�
 | [`experiments/application/evaluate_d2.py`](../../experiments/application/evaluate_d2.py) | Nhãn D2 đã chốt, corpus và ba xếp hạng đã lưu → E2 theo Điều, chủ đề và Khoản, CI theo cặp và biểu đồ E3. [Lệnh](../../experiments/application/README.md#chấm-d2-test) | Huy | [Đã chấm D2-test](../../experiments/application/results/D2/d2-test.md) |
 | [`experiments/application/compare_clause_scope.py`](../../experiments/application/compare_clause_scope.py) | 16 câu phát triển và cấu hình đóng băng. Xuất điểm thô, thứ tự Điều, Khoản, cảnh báo và HTML của bốn bản. [Lệnh](../../experiments/application/README.md#so-sánh-trước-khi-thay-bản-truy-hồi) | Huy | [Đã chạy](../../experiments/application/results/clause-scope-pilot/summary.json) |
 | [`experiments/application/compare_edition_display.py`](../../experiments/application/compare_edition_display.py) | Phát lại điểm của A để so hai cách hiển thị phiên bản. Xuất HTML từng cặp, đường dẫn mở căn cứ và số câu thấy ngay theo nhóm năm. [Lệnh](../../experiments/application/README.md#thử-mở-phiên-bản-được-hỏi) | Huy | [Đã chạy ngoại tuyến](../../experiments/application/results/edition-display-pilot/summary.json) |
+| [`experiments/application/compare_document_library.py`](../../experiments/application/compare_document_library.py) | PDF QĐ 1175, checkpoint cục bộ, câu phát triển và mốc đã ghim → JSON so top 3, điểm và đủ căn cứ ở hạng 1. [Lệnh](../../experiments/application/README.md#phát-lại-đối-chiếu-thư-viện-tài-liệu) | Codex | [Đã chạy ngoại tuyến](../../experiments/application/results/workspace-audit/2026-12-04-document-library-replay.json) |
 | [Bộ dựng mẫu chọn khóa](../../experiments/application/cohort_study/build.py) | Hai trang HTML dùng chung câu hỏi và nguồn cục bộ. ZIP có hướng dẫn mở và ba tình huống. [Chạy sáu tổ hợp](../../experiments/application/README.md#chạy-sáu-lượt-mô-phỏng) để xuất kết quả, nhật ký và ảnh | Codex | [Lệnh dựng và kiểm](../../experiments/application/README.md#mô-phỏng-hai-cách-chọn-khóa) |
 | [Đóng gói và đối chiếu](../../tools/package_submission.py) | `prepare` đóng gói mã, corpus và PDF. `verify --prepared` kiểm hồ sơ này. `build --video` thêm bản ghi của Minh, có thể kèm phụ đề cùng bản. `verify` kiểm gói cuối theo SHA-256 | Codex | [Hướng dẫn bàn giao](../README.md#báo-cáo-và-video) |
 | `experiments/reproduction/` | Chạy R1–R4 vào `outputs/reproduction/`. Kết quả đã công bố ở [§6.7](#67-bảng-theo-dõi-kết-quả) | Huy | Code gốc + mới |
@@ -461,7 +483,7 @@ Các đường dẫn công khai và thư mục làm việc cục bộ của dự
 │   └── d2/                           # ✓ README.md, documents.yaml, article_map.tsv, chữ QĐ 1175, queries_d2.jsonl. Bản chép QĐ 3087 ở raw/d2/
 ├── src/simcse_lab/
 │   ├── model/                        # encoders.py, infonce.py ✓
-│   ├── retrieval/                    # hcmus.py, ingest.py, preprocess.py, search.py
+│   ├── retrieval/                    # hcmus.py, ingest.py, preprocess.py, search.py, library.py
 │   ├── regulation_excerpts.py         # trình bày trích đoạn của hai quy chế
 │   └── evaluation/                   # metrics.py (D1), d2.py, stats.py
 ├── experiments/
@@ -477,6 +499,8 @@ Các đường dẫn công khai và thư mục làm việc cục bộ của dự
 ```
 
 Môi trường truy hồi và demo dùng venv riêng. Xem [lệnh cài và kiểm chứng D1](../../experiments/external_dataset/README.md) và [lệnh khởi động Gradio](../../apps/README.md).
+
+Thư viện cục bộ lưu tài liệu theo SHA-256 trong `outputs/document-library/` hoặc thư mục do cờ `--library-path` chỉ định. Mỗi `index.npz` phiên bản 6 chứa dữ liệu đoạn, token, vector và checksum của dữ liệu đã ghi. Khi lập lại chỉ mục, chương trình dựng tệp mới từ bản gốc rồi thay tệp chỉ mục trong một thao tác. [Cách cập nhật chỉ mục cũ](../../apps/README.md#tài-liệu-của-tôi)
 
 Trong cả hai ZIP, `source/` chứa mã và corpus đã kiểm. Bảng SHA-256 và PDF báo cáo nằm ở gốc gói. Gói nộp cuối có thêm video của Minh. [Lệnh đóng gói và kiểm từng tệp](../README.md#báo-cáo-và-video)
 
@@ -605,6 +629,8 @@ Chỉ làm khi MVP xong và còn thời gian.
 **Phép so sánh tiếp nối E5.** Bốn bản dùng chung cấu hình D1-dev và điểm thô trên bộ phát triển mở. Bảng dưới ghi kết quả. [Quy trình và tiêu chí xác nhận](../../experiments/application/clause-scope-comparison.md)
 
 ### 6.7 Bảng theo dõi kết quả
+
+Nhánh thư viện có phép kiểm kỹ thuật trên PDF 2021 nhập qua thư viện, dùng các câu phát triển đã có và đối chứng BM25. [Kết quả ở mốc trước sửa](../../experiments/application/results/workspace-audit/2026-12-04-document-library.json) · [Đối chiếu sau A–D](../../experiments/application/results/workspace-audit/2026-12-04-document-library-abcd.json) · [Đối chiếu sau E–F](../../experiments/application/results/workspace-audit/2026-12-04-document-library-ef.json) · [Kết quả lệnh phát lại của G](../../experiments/application/results/workspace-audit/2026-12-04-document-library-replay.json) · [Phát lại sau rà soát F và H](../../experiments/application/results/workspace-audit/2026-12-04-document-library-fh.json)
 
 Sau D-37, số lượt mở đúng khoản điều kiện tốt nghiệp trong sáu ca phát triển tăng từ 0 lên 6. Cả 16 phản hồi trên bộ phát triển mở trùng bản trước. [Đầu vào, cấu hình và kết quả](../../experiments/application/README.md#kiểm-tra-khoản-điều-kiện-tốt-nghiệp)
 

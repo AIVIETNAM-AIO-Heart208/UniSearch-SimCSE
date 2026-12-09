@@ -1,0 +1,282 @@
+{
+  "baseline": "experiments/application/results/workspace-audit/2026-12-04-document-library.json",
+  "baseline_commit": "95df6b85200ed05bb8f14a0ef733978dac2144f1",
+  "runtime_and_inputs": {
+    "python": "3.11.9",
+    "device": "cpu",
+    "threads": 4,
+    "packages": {
+      "torch": "2.5.1",
+      "numpy": "1.23.5",
+      "pypdf": "6.10.0",
+      "rank-bm25": "0.2.2",
+      "transformers": "4.46.3",
+      "pyvi": "0.1.1",
+      "gradio": "5.49.1",
+      "playwright": "1.56.0"
+    },
+    "model_revision": "608779b86741a8acd8c8d38132974ff04086b138",
+    "document": "Quy_che_dao_tao_2021_QD1175.pdf",
+    "pdf_sha256": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd",
+    "pilot": "data/development/clause-scope-pilot.jsonl",
+    "pilot_sha256": "3ffd896f4fa645c84cbf1a85e3c016672cea4e1d34d5062a8c25d820b0525fd0",
+    "weight_bm25": 0.6,
+    "k": 3
+  },
+  "source_sha256": {
+    "src/simcse_lab/retrieval/library.py": "53e287c55c5e057bbefb802176d88b16094b09acbcfc0f2071410f7fc0c4731f",
+    "src/simcse_lab/retrieval/search.py": "016826a007c799085dc5a999e97be40846b7e7f4799571258824945fe4fab806",
+    "apps/document_library.py": "265f13e6a3b00c1e3e94fb2c454ce9fcc33bdf54ec17c28daced8a3479bbd40b",
+    "tests/test_document_library.py": "9ad940212dcafb1029089ec23d6bc2260a5624ac6e852d90638a1433428d85de",
+    "pyproject.toml": "2cd0cac9f1ab025321d27f290801a3e406b03b9b4cebcd3114d2584cbf1e3649"
+  },
+  "matching_development_cases": 5,
+  "matching_top3_entries": 30,
+  "cases": [
+    {
+      "qid": "pilot-01",
+      "bm25": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000040",
+            "article": 6,
+            "clause": 6,
+            "page": 5
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000003",
+            "article": null,
+            "clause": null,
+            "page": 1
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": true
+      },
+      "hybrid": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000040",
+            "article": 6,
+            "clause": 6,
+            "page": 5
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000030",
+            "article": 5,
+            "clause": 1,
+            "page": 4
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": true
+      }
+    },
+    {
+      "qid": "pilot-03",
+      "bm25": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000054",
+            "article": 8,
+            "clause": 3,
+            "page": 7
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000003",
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000091",
+            "article": 15,
+            "clause": 2,
+            "page": 12
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": true
+      },
+      "hybrid": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000054",
+            "article": 8,
+            "clause": 3,
+            "page": 7
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000003",
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000104",
+            "article": 17,
+            "clause": 4,
+            "page": 14
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": true
+      }
+    },
+    {
+      "qid": "pilot-05",
+      "bm25": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000112",
+            "article": 18,
+            "clause": 4,
+            "page": 15
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000003",
+            "article": null,
+            "clause": null,
+            "page": 1
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": true
+      },
+      "hybrid": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000112",
+            "article": 18,
+            "clause": 4,
+            "page": 15
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000080",
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": true
+      }
+    },
+    {
+      "qid": "pilot-15",
+      "bm25": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000059",
+            "article": 9,
+            "clause": 2,
+            "page": 8
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000089",
+            "article": 15,
+            "clause": 1,
+            "page": 11
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": false
+      },
+      "hybrid": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000059",
+            "article": 9,
+            "clause": 2,
+            "page": 8
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000089",
+            "article": 15,
+            "clause": 1,
+            "page": 11
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000010",
+            "article": 2,
+            "clause": 1,
+            "page": 1
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": true
+      }
+    },
+    {
+      "qid": "pilot-16",
+      "bm25": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000080",
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000002",
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000121",
+            "article": 19,
+            "clause": 3,
+            "page": 15
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": null
+      },
+      "hybrid": {
+        "top3": [
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000080",
+            "article": 13,
+            "clause": 1,
+            "page": 10
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000002",
+            "article": null,
+            "clause": null,
+            "page": 1
+          },
+          {
+            "chunk_id": "951eb00d75e0517040291d2e07a6b33f2650bb861fbd313977000943448626dd:000126",
+            "article": 20,
+            "clause": 1,
+            "page": 16
+          }
+        ],
+        "all_expected_phrases_in_first_excerpt": null
+      }
+    }
+  ]
+}

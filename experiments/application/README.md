@@ -50,6 +50,22 @@ $env:PYTHONPATH = 'src'
 
 Lệnh kiểm checksum trước khi chạy, gửi từng câu riêng và lưu hai tệp kết quả cùng 64 bản HTML trong `html/`. [Manifest](results/clause-scope-pilot/summary.json) ghi thứ tự đoạn, cấu hình và mã thực chạy. [Dự đoán từng câu](results/clause-scope-pilot/predictions.jsonl) lưu điểm thô dùng chung, đủ 51 Điều, các Khoản của A và K, quyết định và bằng chứng hiển thị của cả bốn bản. Với `evidence_path`, danh sách rỗng nghĩa là thấy căn cứ ngay, danh sách có phần tử là các thao tác cần mở, còn `null` nghĩa là thiếu căn cứ trong chủ đề đầu hoặc câu nằm ngoài phạm vi. Các bản HTML tái tạo cục bộ có trích đoạn từ văn bản nguồn.
 
+## Phát lại đối chiếu thư viện tài liệu
+
+Từ gốc repo, dùng Python 3.11 trong [môi trường demo](../../apps/README.md#chạy-cục-bộ), PDF QĐ 1175 đã ghi trong [metadata D2](../../data/d2/documents.yaml) và checkpoint đã tải đủ. Nếu lưu PDF hoặc checkpoint ở vị trí khác, dùng `--pdf` hoặc `--model-path`. Lệnh chạy ngoại tuyến với các tệp cục bộ đã xác minh SHA-256. Chọn một tệp JSON mới trong thư mục đã có.
+
+```powershell
+$env:PYTHONPATH = 'src'
+$env:HF_HUB_OFFLINE = '1'
+& $d1Python -X utf8 -m experiments.application.compare_document_library --output outputs/development/document-library-replay.json
+```
+
+Lệnh dựng chỉ mục tạm qua cùng luồng nhập PDF của tab Tài liệu của tôi. Nó dùng đúng năm câu phát triển `pilot-01`, `pilot-03`, `pilot-05`, `pilot-15`, `pilot-16`, đối chiếu top 3 của BM25 và Hybrid ở trọng số BM25 0,6 với [mốc `95df6b8`](results/workspace-audit/2026-12-04-document-library.json). JSON ghi Điều, Khoản, trang, trích đoạn và điểm xếp hạng của lần chạy. Mốc cũ lưu trích dẫn và kết quả đối chiếu cụm từ.
+
+[Kết quả trên chỉ mục v6](results/workspace-audit/2026-12-04-document-library-fh.json) là nguồn số liệu của phần thư viện trong báo cáo Application. So với [phiếu v5](results/workspace-audit/2026-12-04-document-library-replay.json), kết quả của cả năm câu trùng về trích đoạn, thứ hạng và điểm.
+
+Ở bốn câu có đáp án trong PDF, hạng 1 đạt khi đúng Điều, Khoản, trang và chứa đủ cụm từ đã xác định trước. `regression_reasons` cho biết ca nào đang đạt ở mốc cũ rồi mất căn cứ, kèm sai vị trí hoặc cụm từ bị thiếu. Với `pilot-16`, JSON ghi HTML của thẻ Hybrid người dùng nhìn thấy và để trống kết quả chấm hạng 1. Đây là phép kiểm hồi quy trên bộ phát triển.
+
 ## Thử mở phiên bản được hỏi
 
 Phát lại điểm của **bản A** trên cùng 16 câu. Đối chứng đưa bản 2026 lên đầu mỗi chủ đề. Bản thử chỉ đưa văn bản sinh viên nêu đích danh lên đầu trong các phiên bản sẵn có của chủ đề. Câu chỉ nhắc khóa tuyển, năm học, hai phiên bản hoặc không nêu năm dùng thứ tự đối chứng. Cả hai cách dùng cùng 51 Điều, các đoạn đã chọn và quyết định cảnh báo trước khi gộp chủ đề.

@@ -22,15 +22,17 @@ def maxp(chunks, scores, k=20):
     return [[article_id, *best[article_id]] for article_id in order[:k]]
 
 
-def _scale(values):
+def _scale(values, *, fallback=None):
     low, high = min(values), max(values)
+    if high == low and fallback is not None:
+        low, high = min(fallback), max(fallback)
     return (lambda value: (value - low) / (high - low)) if high > low else (lambda value: 0.0)
 
 
 class RetrievalIndex:
     """Score a fixed set of chunks with one shared CPU index."""
 
-    def __init__(self, chunks, encoder, batch_size=16, tokenize=segment):
+    def __init__(self, chunks, encoder, batch_size=16, tokenize=segment, *, terms=None, vectors=None):
         from rank_bm25 import BM25Okapi
 
         if not chunks:
@@ -44,8 +46,9 @@ class RetrievalIndex:
         for index, chunk in enumerate(chunks):
             self.groups.setdefault(chunk["article_id"], []).append(index)
         texts = [chunk["text"] for chunk in chunks]
-        self.bm25 = BM25Okapi([self._terms(text) for text in texts])
-        self.vectors = encoder.encode(texts, batch_size)
+        self.terms = [self._terms(text) for text in texts] if terms is None else terms
+        self.bm25 = BM25Okapi(self.terms)
+        self.vectors = encoder.encode(texts, batch_size) if vectors is None else vectors
 
     def _terms(self, text):
         return self.tokenize(text).lower().split()
@@ -68,7 +71,7 @@ class RetrievalIndex:
             dense = [min(1.0, max(-1.0, float(value))) for value in cosines]
             yield self._bm25_scores(question), dense
 
-    def rank(self, scores, method, weight=0.5, k=None):
+    def rank(self, scores, method, weight=0.5, k=None, *, scale_degenerate_excerpt_scores=False):
         if method not in {"dense", "bm25", "hybrid"} or not 0 <= weight <= 1:
             raise ValueError("Expected dense, bm25 or hybrid and a weight in [0, 1]")
         lexical, dense = scores
@@ -80,10 +83,18 @@ class RetrievalIndex:
             if method == "dense" or weight == 0:
                 best = dense_max
             else:
-                lex_scale = _scale([score for score, _ in lexical_max.values()])
-                dense_scale = _scale([score for score, _ in dense_max.values()])
+                lex_maxima = [score for score, _ in lexical_max.values()]
+                dense_maxima = [score for score, _ in dense_max.values()]
+                lex_scale, dense_scale = _scale(lex_maxima), _scale(dense_maxima)
+                lex_excerpt_scale, dense_excerpt_scale = lex_scale, dense_scale
+                if scale_degenerate_excerpt_scores:
+                    # Tied article maxima hide differences between their excerpts.
+                    lex_excerpt_scale = _scale(lex_maxima, fallback=lexical)
+                    dense_excerpt_scale = _scale(dense_maxima, fallback=dense)
+                    if len(self.groups) == 1:
+                        lex_scale, dense_scale = lex_excerpt_scale, dense_excerpt_scale
                 fused_chunks = [
-                    weight * lex_scale(b) + (1 - weight) * dense_scale(d)
+                    weight * lex_excerpt_scale(b) + (1 - weight) * dense_excerpt_scale(d)
                     for b, d in zip(lexical, dense)
                 ]
                 best = {

@@ -7,7 +7,7 @@
 ## Bản đồ repo
 
 ```text
-apps/                       Demo chọn khóa HCMUS (mặc định) hoặc chọn hệ đào tạo UIT (D1)
+apps/                       Demo HCMUS, thư viện PDF/TXT và ViRHE4QA khi có corpus D1
 src/simcse_lab/             Package Python dùng chung
     model/                  Mã hóa câu, pooling và logic huấn luyện SimCSE
     retrieval/              Chia đoạn theo Điều/Khoản, lập chỉ mục và xếp hạng
@@ -24,7 +24,7 @@ pyproject.toml              Cấu hình package Python
 
 ## Chạy từ bản clone
 
-- **Kiểm tra mã và tài liệu.** Tạo môi trường như bên dưới, sau đó chạy `python -X utf8 tools/check_docs.py` và `.\.venv\Scripts\python.exe -m pytest tests -q -rs`. Để kiểm cả truy hồi, endpoint Gradio và định dạng video trên Windows, dùng Python 3.11 với cấu hình [môi trường demo](apps/README.md#chạy-cục-bộ) và các nhóm phụ thuộc `test,retrieval,evaluation,demo,submission`. [Cách cài riêng bộ đọc MP4](docs/README.md#báo-cáo-và-video)
+- **Kiểm tra mã và tài liệu.** Tạo môi trường như bên dưới, sau đó chạy `python -X utf8 tools/check_docs.py` và `.\.venv\Scripts\python.exe -m pytest tests -q -rs`. Dùng [môi trường kiểm tích hợp](apps/README.md#kiểm-thử-tích-hợp) để chạy Chrome, endpoint Gradio và kiểm định dạng video.
 - **D1.** [Hướng dẫn D1](experiments/external_dataset/README.md) có lệnh lấy CSV và checkpoint theo phiên bản, kiểm ba bảng xếp hạng dev và chạy E1 trên test. Dùng đầu ra E1 để [chấm theo mức trùng từ](experiments/application/README.md#e2-trên-d1-test) và [vẽ đường cong cảnh báo](experiments/external_dataset/README.md#biểu-đồ-riskcoverage-d1-test). Để chọn hệ đào tạo, nhập câu hỏi và xem văn bản UIT và mở trang PDF đã đối chiếu, dùng [tab ViRHE4QA trong demo](apps/README.md#tra-cứu-virhe4qa).
 - **Demo và D2.** Tải [bộ D2 công khai dùng trong bài nộp](data/d2/README.md#bộ-d2-công-khai). Để chạy demo hoặc chấm D2-test, chuẩn bị [nguồn quy chế](data/d2/README.md#file) và [corpus HCMUS](experiments/external_dataset/README.md#lệnh-chuẩn-bị-hcmus-và-đánh-giá-d2), rồi [mở giao diện Gradio](apps/README.md) hoặc [chạy bộ chấm](experiments/application/README.md#chấm-d2-test). Trong demo, chọn khóa rồi hỏi về điều kiện tốt nghiệp để mở đúng danh sách trong quy chế tương ứng. Điểm xếp hạng nằm cạnh số hạng. Mở **Vì sao có kết quả này?** để xem điểm của đoạn trích hoặc căn cứ chọn khoản tốt nghiệp theo khóa. Corpus đầy đủ cần bản chép quy chế 2026 trong gói bàn giao. Bản clone công khai cho phép kiểm riêng quy chế 2021 bằng `--only-2021`.
 - **Báo cáo.** Chạy `powershell -ExecutionPolicy Bypass -File docs\report\build.ps1`. PDF nằm ở `docs/report/build/main.pdf`. [Yêu cầu LaTeX](docs/report/README.md) · [Checklist rà soát](docs/reviews/workspace.md).
@@ -33,17 +33,17 @@ pyproject.toml              Cấu hình package Python
 Lượt [so sánh cách mở phiên bản được hỏi](experiments/application/results/edition-display-pilot/comparison.md) dùng lại đúng các xếp hạng Hybrid để đo riêng phần hiển thị.
 Đã [chạy thử hai cách chọn khóa trên K24, K26 và tra cứu chung](experiments/application/results/cohort-walkthrough/comparison.md). [Gói mô phỏng ngoại tuyến](experiments/application/README.md#mô-phỏng-hai-cách-chọn-khóa) dùng cùng bộ câu hỏi.
 
-## Cài package ở chế độ phát triển
+## Cài package để kiểm thử
 
 Chạy từ thư mục gốc bằng PowerShell trên Windows.
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+.\.venv\Scripts\python.exe -X utf8 -m pip install ".[test]"
 .\.venv\Scripts\python.exe -c "import simcse_lab; print(simcse_lab.__file__)"
 ```
 
-Trên Linux hoặc macOS, tạo môi trường bằng `python3.11 -m venv .venv` rồi dùng `.venv/bin/python`. Package dùng PyTorch để chạy InfoNCE. Tùy chọn `[test]` cài pytest, NumPy và PyYAML. Tùy chọn `[evaluation]` cung cấp Matplotlib cho các lệnh vẽ E3.
+Trên Linux hoặc macOS, tạo môi trường bằng `python3.11 -m venv .venv` rồi dùng `.venv/bin/python`. Package dùng PyTorch để chạy InfoNCE. Tùy chọn `[test]` cài pytest, NumPy, PyYAML và phụ thuộc để kiểm truy hồi, đọc PDF và gọi route mở PDF trong tiến trình kiểm thử. Lệnh `-rs` liệt kê các ca cần môi trường tích hợp Gradio/Chrome, thư viện đọc MP4 hoặc bản mã SimCSE gốc. Tùy chọn `[evaluation]` cung cấp Matplotlib cho các lệnh vẽ E3.
 
 ## Tái hiện kết quả SimCSE
 
@@ -53,7 +53,7 @@ Trên Linux hoặc macOS, tạo môi trường bằng `python3.11 -m venv .venv`
 
 ```powershell
 experiments\reproduction\run_r1.bat                     # R1, thêm R2 hoặc R3 nếu cần. Python 3.9–3.11
-.\.venv\Scripts\python.exe -m pytest tests -q            # Toàn bộ bộ test
+.\.venv\Scripts\python.exe -m pytest tests -q -rs
 .\.venv\Scripts\python.exe experiments\reproduction\run_r4.py  # R4, kết quả mới ở outputs/reproduction/
 ```
 

@@ -474,29 +474,42 @@ def _hcmus_panel(index, weight, threshold):
           outputs=[results, baseline, status], api_name="search", trigger_mode="always_last")
 
 
-def create_demo(index, weight=None, threshold=None, *, get_d1_index=None):
+def create_demo(index, weight=None, threshold=None, *, get_d1_index=None, library=None):
     import gradio as gr
 
     # Load the local sheet verbatim. Gradio's component scoping rewrites selectors
     # inside :is() and cannot reach the outer mobile page padding.
     stylesheet = Path(__file__).with_name("search.css").read_text(encoding="utf-8")
     stylesheet += Path(__file__).with_name("selectors.css").read_text(encoding="utf-8")
-    if get_d1_index is not None:
+    if get_d1_index is not None or library is not None:
         stylesheet += Path(__file__).with_name("d1.css").read_text(encoding="utf-8")
     interaction = Path(__file__).with_name("search.js").read_text(encoding="utf-8")
+    if library is not None:
+        if __package__:
+            from .document_library import document_library_panel
+        else:
+            from document_library import document_library_panel
+
+        stylesheet += Path(__file__).with_name("library.css").read_text(encoding="utf-8")
+        library_js = Path(__file__).with_name("library.js").read_text(encoding="utf-8")
+        interaction = f"() => {{ ({interaction})(); ({library_js})(); }}"
     settings = json.dumps({"weight": weight, "threshold": threshold}, allow_nan=False)
     head = f'<style>{stylesheet}</style><script id="retrieval-settings" type="application/json">{settings}</script>'
     with gr.Blocks(title="Tra cứu quy chế đào tạo", theme=gr.themes.Base(), head=head,
                    js=interaction) as demo:
         with gr.Column(elem_id="regulations"):
-            if get_d1_index is None:
+            if get_d1_index is None and library is None:
                 _hcmus_panel(index, weight, threshold)
             else:
                 with gr.Tabs(selected="hcmus", elem_id="source-tabs"):
                     with gr.Tab("HCMUS", id="hcmus"):
                         _hcmus_panel(index, weight, threshold)
-                    with gr.Tab("ViRHE4QA (D1)", id="d1", render_children=True):
-                        _d1_panel(get_d1_index, weight, threshold)
+                    if get_d1_index is not None:
+                        with gr.Tab("ViRHE4QA (D1)", id="d1", render_children=True):
+                            _d1_panel(get_d1_index, weight, threshold)
+                    if library is not None:
+                        with gr.Tab("Tài liệu của tôi", id="library", elem_id="library-tab", render_children=True):
+                            document_library_panel(demo, library, weight if weight is not None else 0.6)
     return demo
 
 
@@ -526,6 +539,8 @@ def main():
     parser.add_argument("--model-path", type=Path, required=True)
     parser.add_argument("--weight", type=float)
     parser.add_argument("--threshold", type=float)
+    parser.add_argument("--library-path", type=Path, default=Path("outputs/document-library"),
+                        help="Local directory for imported documents and indexes")
     args = parser.parse_args()
     for value, low, name in ((args.weight, 0, "weight"), (args.threshold, -1, "threshold")):
         if value is not None and not low <= value <= 1:
@@ -541,6 +556,11 @@ def main():
     ) if path.is_file()), None)
 
     import torch
+    from simcse_lab.retrieval.library import MAX_BYTES, DocumentLibrary
+    if __package__:
+        from .document_library import library_pdf_route
+    else:
+        from document_library import library_pdf_route
 
     torch.set_num_threads(4)
     verify_snapshot(args.model_path)
@@ -553,8 +573,10 @@ def main():
     with ThreadPoolExecutor(max_workers=1) as worker:
         # Serve HCMUS while the second corpus is being encoded.
         d1 = worker.submit(RetrievalIndex, d1_chunks, encoder) if d1_chunks else None
-        demo = create_demo(index, args.weight, args.threshold, get_d1_index=d1.result if d1 else None)
-        demo.launch(server_name="127.0.0.1", share=False)
+        library = DocumentLibrary(args.library_path, encoder)
+        demo = create_demo(index, args.weight, args.threshold, get_d1_index=d1.result if d1 else None, library=library)
+        demo.launch(server_name="127.0.0.1", share=False, max_file_size=MAX_BYTES,
+                    app_kwargs={"routes": [library_pdf_route(library)]})
 
 
 if __name__ == "__main__":

@@ -70,6 +70,28 @@
             cards: "#d1-results", status: "#d1-results", feedback: "#d1-feedback", stateKey: "d1State"});
     }
 
+    const sourceMenu = root.querySelector("#source-tabs > .tab-wrapper > .overflow-menu");
+    const sourceToggle = sourceMenu?.querySelector(":scope > button");
+    const otherSources = sourceMenu?.querySelector(":scope > .overflow-dropdown");
+    if (sourceToggle && otherSources) {
+        // Gradio owns the disclosure state and updates these classes on selection or resize.
+        otherSources.id = "source-tabs-overflow";
+        sourceToggle.setAttribute("aria-label", "Các nguồn tra cứu khác");
+        sourceToggle.setAttribute("aria-controls", otherSources.id);
+        function updateSourceMenu() {
+            const expanded = !sourceMenu.classList.contains("hide") && !otherSources.classList.contains("hide");
+            sourceToggle.setAttribute("aria-expanded", String(expanded));
+        }
+        new MutationObserver(updateSourceMenu).observe(sourceMenu, {
+            attributes: true, subtree: true, attributeFilter: ["class"]
+        });
+        otherSources.addEventListener("click", () => {
+            // Keep focus in the picker when the active option becomes hidden.
+            if (otherSources.contains(document.activeElement)) sourceToggle.focus();
+        });
+        updateSourceMenu();
+    }
+
     root.addEventListener("keydown", event => {
         const tab = event.target.closest('[role="tab"]');
         if (!tab || event.altKey || event.ctrlKey || event.metaKey) return;

@@ -79,6 +79,13 @@
 - [x] **Codex** đã chuẩn bị slide có ghi chú, bản PDF xem trước và ảnh gốc để Minh quay video, đồng thời kiểm đường dẫn tải từ Drive. [Nội dung tư liệu](README.md#báo-cáo-và-video)
 - [x] **Codex** đã dựng PDF, chạy kiểm thử và chuẩn bị hồ sơ mã nguồn cùng dữ liệu trong `Ho-so-cho-video.zip`. [Lệnh đối chiếu](README.md#báo-cáo-và-video)
 - [x] **Codex** rà lại workspace ngày 01/12 trên commit nền `b97dcae`: sửa lệnh D1 ghi đè kết quả, đối chiếu số liệu đã lưu, kiểm Chrome và đồng bộ mô tả giới hạn dữ liệu. [Checklist và bằng chứng](reviews/workspace.md#kiểm-tra-ngày-01122026)
+- [x] **Codex** rà nhánh thư viện PDF/TXT của Minh theo yêu cầu Huy và lập [checklist nghiệm thu riêng cho nhánh](reviews/checklist-document-library.md).
+- [x] **Codex** sửa và kiểm lại A–D trên nhánh thư viện. [Kết quả nghiệm thu](reviews/checklist-document-library.md#kiểm-lại-bản-sửa-ad)
+- [x] **Codex** sửa và kiểm lại E–F trên nhánh thư viện. [Kết quả nghiệm thu](reviews/checklist-document-library.md#kiểm-lại-bản-sửa-ef)
+- [x] **Codex** nghiệm thu mục G trên nhánh thư viện bằng hai lần chạy lại phép đối chiếu BM25 và Hybrid. [Lệnh chạy](../experiments/application/README.md#phát-lại-đối-chiếu-thư-viện-tài-liệu)
+- [x] **Codex** nghiệm thu H trên Chrome bằng phép ngắt kết nối lúc lập chỉ mục và gửi lại TXT bằng bàn phím. [Kết quả](reviews/checklist-document-library.md)
+- [x] **Codex** nghiệm thu I–J và kiểm lần cuối cả 10 mục của nhánh thư viện. [Kết quả](reviews/checklist-document-library.md#kiểm-lại-bản-sửa-ij-và-nghiệm-thu-cuối)
+- [x] **Codex** sửa hai tình huống phát hiện sau lượt rà nhánh thư viện và bổ sung luồng nhập, truy hồi tài liệu vào phần Application của báo cáo. [Nghiệm thu F và H](reviews/checklist-document-library.md#kiểm-lại-f-và-h-sau-rà-soát) · [Báo cáo](report/sections/application.tex)
 - [ ] **Minh** cập nhật nhánh `main` từ GitHub sau lượt rà soát ngày 01/12 rồi mới quay video trình diễn ứng dụng trên cấu hình đã đánh giá, tối đa 30 phút. [Hướng dẫn bàn giao](README.md#báo-cáo-và-video)
 - [ ] **Codex** thêm bản ghi của Minh, kiểm gói cuối `[Group14].zip`. Theo quy cách môn học, một đại diện nhóm nộp Moodle trước 23:59 ngày 11/12/2026.
 
