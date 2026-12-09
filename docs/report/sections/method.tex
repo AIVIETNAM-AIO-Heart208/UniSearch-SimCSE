@@ -187,8 +187,9 @@ removed at test time. Supervised SimCSE keeps the MLP at test time
 (Table~6 of~\cite{gao-etal-2021-simcse}). Unsupervised models are trained on
 $10^6$ sentences sampled from English Wikipedia for one epoch (BERT-base: batch
 size 64, learning rate $3\times10^{-5}$). Supervised models are trained on the
-combined SNLI and MNLI data for three epochs (batch size 512, learning rate
-$5\times10^{-5}$). In both settings the STS-B development set is evaluated
+combined SNLI and MNLI data for three epochs with a batch size of 512.
+The learning rate is $5\times10^{-5}$ for base models and $1\times10^{-5}$
+for large models (Table~A.1 of~\cite{gao-etal-2021-simcse}). In both settings the STS-B development set is evaluated
 periodically and the best checkpoint is kept (Appendix~A
 of~\cite{gao-etal-2021-simcse}).
 
