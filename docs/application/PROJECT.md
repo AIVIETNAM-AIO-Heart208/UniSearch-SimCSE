@@ -34,7 +34,7 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 ## 1. Current Status
 
-**Nhóm 14** · **Deadline: 23:59 ngày 11/12/2026** · Cập nhật lần cuối: 2026-12-10 (Codex)
+**Nhóm 14** · **Deadline: 23:59 ngày 11/12/2026** · Cập nhật lần cuối: 2026-12-11 (Antigravity)
 
 **Repo GitHub:** <https://github.com/AIVIETNAM-AIO-Heart208/UniSearch-SimCSE>. Minh tạo ngày 23/11.
 
@@ -42,6 +42,7 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 **Đã hoàn thành**
 
+- [x] **Hoàn thiện rà soát báo cáo IEEE và đóng gói `[Group14].zip` (11/12, Antigravity):** xử lý các điểm trừ trình bày trên báo cáo (`Group 14` ở khối tác giả trang 1; liên kết mã nguồn GitHub, [video minh họa](https://drive.google.com/file/d/1Fh-TkFURXXgWWJ4wFQjMnbCG-aP4X5t0/view?usp=drive_link) đã được Huy duyệt và bộ D2 công khai ở footnote trang 11; chuẩn hóa 4 chữ số thập phân MRR@10 ở Table IV–V; bỏ lặp đoạn ở V-C, đổi `labelled by Codex`, `planned application`, `1175/QD-KHTN`, `Huy/Minh` sang văn phong học thuật IEEE; bỏ entry thừa `Johnson_2021` và sửa tên biên tập `H. Daumé III`; giữ đúng 12 trang, 0 cảnh báo, 0 overfull, 0 TODO). Cập nhật `tools/package_submission.py` bỏ dòng `Viết cho:`, hiển thị đủ thông tin Nhóm 14 và link công khai ở `README.md` gốc ZIP, hỗ trợ `--video-url` (`Demo-video-link.txt`) song song với `--video` (`Demo.mp4`), đồng thời dựng và xác minh toàn bộ checksum của `outputs/submission/[Group14].zip`.
 - [x] Hoàn thành [kiểm toán phát hành độc lập cho vấn đáp 12/12](../reviews/final-independent-release-audit.md), kiểm lại truy hồi và xuất HTML từ ứng viên sau sửa.
 - [x] Hoàn thiện lượt trình chiếu cuối trên bản Studio cục bộ (D-48). Bố cục ưu tiên canvas, có vùng riêng cho nhãn dữ liệu chuyển động, Fullscreen theo quyền trình duyệt và HTML ngoại tuyến đồng bộ. [Đối chiếu với bản Premium](../reviews/premium-visualization.md#vòng-chỉnh-cuối-cho-trình-chiếu)
 - [x] Hoàn thiện Pipeline Studio, Playground, Thực nghiệm, phần giới thiệu và HTML ngoại tuyến cho bản cục bộ phục vụ vấn đáp (D-47). [Storyboard và bằng chứng](../reviews/premium-visualization.md)
@@ -127,8 +128,8 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 **Việc ưu tiên tiếp theo**
 
-1. Minh chạy mã trong `source/` của hồ sơ chờ video, ghi lại SHA ở `source/BASE_COMMIT.txt` và quay theo [kịch bản bản phát hành](../README.md#kịch-bản-quay-bản-phát-hành). Dùng cảnh quay ứng dụng trực tiếp thay phần minh họa giao diện ngày 26/11.
-2. Khi có bản ghi video của Minh, kiểm đủ SHA-256, luồng hình, luồng tiếng và thời lượng MP4 (`<= 30 phút`) rồi đóng gói `[Group14].zip` theo [checklist Phase 4](../PLAN.md#phase-4--hoàn-thiện-và-nộp-bài).
+1. Huy kiểm ở cửa sổ ẩn danh rằng cả hai liên kết Google Drive ([video minh họa](https://drive.google.com/file/d/1Fh-TkFURXXgWWJ4wFQjMnbCG-aP4X5t0/view?usp=drive_link) và [thư mục D2 công khai](../../data/d2/README.md#bộ-d2-công-khai)) đều mở được không cần đăng nhập (tránh phạt 50% điểm do link không truy cập được).
+2. Nếu muốn đồng bộ GitHub `main` khớp 100% với gói nộp, xác nhận commit và push các tệp báo cáo/đóng gói vừa sửa rồi chạy lại lệnh `build` để `source/BASE_COMMIT.txt` ghi đúng commit cuối. Nếu Moodle cho phép tải kèm file MP4 cục bộ, có thể thay `--video-url` bằng `--video <duong-dan.mp4>`. Sau đó một đại diện nhóm nộp `outputs/submission/[Group14].zip` lên Moodle trước 23:59 ngày 11/12/2026. [Quy cách đóng gói](../README.md#báo-cáo-và-video) · [Checklist Phase 4](../PLAN.md#phase-4--hoàn-thiện-và-nộp-bài)
 3. Kiểm trên máy chiếu phần Pipeline Studio và mở sẵn bản HTML sau kiểm toán cho vấn đáp ngày 12/12. [Mạch trình diễn](../../apps/README.md#trình-diễn-học-thuật) · [Đường dẫn và bằng chứng](../reviews/final-independent-release-audit.md)
 
 Bản hiển thị trên checkout bổ sung mục lục Khoản, nguồn theo đoạn, trạng thái tìm kiếm theo từng lần gửi và so sánh A/B cho ưu tiên tốt nghiệp. [Kết quả kỹ thuật và giới hạn](../../experiments/application/results/retrieval-display.md)

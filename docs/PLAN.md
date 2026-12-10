@@ -97,8 +97,8 @@ Tiến độ và điều kiện nghiệm thu phần triển khai trước deadli
 - [x] **Codex** nâng cấp Pipeline Studio, Playground, phần Thực nghiệm và chế độ trình chiếu. Hồ sơ cục bộ gồm HTML ngoại tuyến, ảnh A/B, clip WebM và kiểm bất biến truy hồi. [Nghiệm thu Studio](reviews/premium-visualization.md)
 - [x] **Codex** hoàn thiện vòng polish trước vấn đáp, kiểm vùng nhãn, chuyển động, Fullscreen và bản HTML ngoại tuyến trên Chrome. [Đối chiếu bản Premium và bản trình chiếu](reviews/premium-visualization.md#vòng-chỉnh-cuối-cho-trình-chiếu)
 - [x] **Codex** kiểm toán độc lập ứng viên cục bộ trước vấn đáp, sửa các lỗi đã tái hiện và xuất lại HTML. [Kết luận, bằng chứng và giới hạn](reviews/final-independent-release-audit.md)
-- [ ] **Minh** mở ứng dụng từ mã nguồn trong `Ho-so-cho-video.zip`, ghi lại SHA ở `source/BASE_COMMIT.txt` và quay bản hoàn thiện Folio Split v3 với Guarded A2. Video có luồng hình, luồng tiếng và tối đa 30 phút. [Kịch bản quay](README.md#kịch-bản-quay-bản-phát-hành)
-- [ ] **Huy / Agent** thêm bản ghi của Minh, kiểm đủ SHA-256, luồng hình, luồng tiếng và thời lượng MP4 trong gói cuối `[Group14].zip`. Theo quy cách môn học, một đại diện nhóm nộp Moodle trước 23:59 ngày 11/12/2026.
+- [x] **Minh & Huy** — Hoàn tất video Lab 03 và Huy đã duyệt nội dung tại [liên kết Google Drive chính thức](https://drive.google.com/file/d/1Fh-TkFURXXgWWJ4wFQjMnbCG-aP4X5t0/view?usp=drive_link). [Kịch bản quay](README.md#kịch-bản-quay-bản-phát-hành)
+- [ ] **Huy / Agent** — Đã rà soát báo cáo IEEE 12 trang, cập nhật trình đóng gói (`README.md` gốc ZIP và `Demo-video-link.txt`) và dựng, kiểm SHA-256 cho `outputs/submission/[Group14].zip`. Việc còn lại: Huy kiểm ẩn danh quyền công khai của link video + thư mục D2 trên Drive, quyết định commit/push bản sửa cuối nếu muốn đồng bộ GitHub, và đại diện nhóm nộp `[Group14].zip` lên Moodle trước 23:59 ngày 11/12/2026.
 
 ## Kiểm thử ngoại tuyến đã hoàn thành
 

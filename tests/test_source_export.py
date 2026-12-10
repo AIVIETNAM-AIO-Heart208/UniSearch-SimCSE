@@ -174,3 +174,52 @@ def test_export_provenance_uses_recorded_base_and_has_no_worktree(tmp_path, monk
     recorded.write_text("unknown", encoding="ascii")
     with pytest.raises(ValueError, match="Invalid Git base"):
         base_commit()
+
+
+def test_submission_supports_verified_video_link_and_clean_readme(tmp_path):
+    from tools.package_submission import (
+        CORPUS, DEFAULT_VIDEO_URL, GUIDE, MANIFEST, TRANSCRIPT, VIDEO_LINK_FILE, verify,
+    )
+
+    rendered = GUIDE.format(
+        summary="Bài nộp chính thức Lab 03 – Machine Learning (Nhóm 14, Option 1: Practical Application).",
+        video_url=DEFAULT_VIDEO_URL,
+        media=f"Xem video minh họa tại **{VIDEO_LINK_FILE}** ({DEFAULT_VIDEO_URL}).",
+        verify_args='"[Group14].zip"',
+        verification_setup="",
+    )
+    assert "Viết cho:" not in rendered
+    assert "Nhóm 14" in rendered
+    assert "https://github.com/AIVIETNAM-AIO-Heart208/UniSearch-SimCSE" in rendered
+    assert "https://drive.google.com/drive/folders/1ZYuuuSYIx_ofhoVaXpz-S7e1TYIJkI5d" in rendered
+    assert DEFAULT_VIDEO_URL in rendered
+
+    members = {
+        "README.md": rendered.encode("utf-8"),
+        "Bao-cao.pdf": b"%PDF-1.4\n",
+        "source/README.md": b"# Source\n",
+        "source/BASE_COMMIT.txt": (b"a" * 40) + b"\n",
+        "source/apps/app.py": b"# app\n",
+        "source/" + TRANSCRIPT: b"# transcript\n",
+        "source/" + CORPUS: b"{}\n",
+        VIDEO_LINK_FILE: f"Demo Video\n{DEFAULT_VIDEO_URL}\n".encode("utf-8"),
+    }
+    archive = tmp_path / "group14.zip"
+    manifest = "".join(f"{sha256(data).hexdigest()}  {name}\n" for name, data in sorted(members.items()))
+    with ZipFile(archive, "w") as bundle:
+        for name, data in members.items():
+            bundle.writestr(name, data)
+        bundle.writestr(MANIFEST, manifest)
+    assert verify(archive, prepared=False) == len(members)
+    with pytest.raises(ValueError, match="Unexpected video"):
+        verify(archive, prepared=True)
+
+    # Reject invalid/non-HTTPS video link
+    members[VIDEO_LINK_FILE] = b"Demo Video\nhttp://insecure.example/video\n"
+    manifest = "".join(f"{sha256(data).hexdigest()}  {name}\n" for name, data in sorted(members.items()))
+    with ZipFile(archive, "w") as bundle:
+        for name, data in members.items():
+            bundle.writestr(name, data)
+        bundle.writestr(MANIFEST, manifest)
+    with pytest.raises(ValueError, match="exactly one https://"):
+        verify(archive, prepared=False)

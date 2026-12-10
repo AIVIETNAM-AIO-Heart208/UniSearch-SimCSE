@@ -101,7 +101,13 @@ We reused PyVi for word segmentation, the released Vietnamese encoder
 through Transformers, \texttt{rank-bm25} for lexical scoring and Gradio
 for the local interface. The team implemented source-aligned chunking,
 article ranking and score fusion, cross-edition grouping, the warning
-rule and the display of excerpts and amendment notices.
+rule and the display of excerpts and amendment notices. The project source
+code,\footnote{\raggedright\url{https://github.com/AIVIETNAM-AIO-Heart208/UniSearch-SimCSE}}
+the demonstration
+video,\footnote{\raggedright\url{https://drive.google.com/file/d/1Fh-TkFURXXgWWJ4wFQjMnbCG-aP4X5t0/view?usp=drive_link}}
+and the public D2 benchmark
+package\footnote{\raggedright\url{https://drive.google.com/drive/folders/1ZYuuuSYIx_ofhoVaXpz-S7e1TYIJkI5d}}
+are released online.
 % Implementation: src/simcse_lab/retrieval/, src/simcse_lab/model/encoders.py, apps/app.py.
 
 \subsection{Search in an Imported Document}
@@ -126,7 +132,7 @@ threshold for uploaded documents. % apps/document_library.py
 % Implementation and regression tests: apps/document_library.py, apps/evidence_selection.py, apps/library.js,
 % src/simcse_lab/retrieval/library.py, tests/test_document_library.py, tests/test_evidence_selection.py.
 
-On the imported PDF of Decision 1175/QD-KHTN, Hybrid returned the correct
+On the imported PDF of Decision 1175/QĐ-KHTN, Hybrid returned the correct
 article, clause and page with all required evidence at rank one for four
 of four answerable development questions. BM25 met the same criterion
 for three of those four questions. The remaining development question

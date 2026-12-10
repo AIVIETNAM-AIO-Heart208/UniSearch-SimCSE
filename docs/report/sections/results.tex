@@ -119,16 +119,16 @@ Table~\ref{tab:d1-test} reports passage-level retrieval.
 \hline
 Method & Hit@1 & Hit@3 & Hit@5 & Hit@10 & MRR@10 \\
 \hline
-BM25 & 70.36 & 86.82 & 91.30 & 94.73 & 0.791792 \\
-SimCSE-VN & 45.98 & 67.06 & 77.08 & 85.77 & 0.588163 \\
-Hybrid & 72.46 & 88.67 & 92.62 & 95.78 & 0.810780 \\
+BM25 & 70.36 & 86.82 & 91.30 & 94.73 & 0.7918 \\
+SimCSE-VN & 45.98 & 67.06 & 77.08 & 85.77 & 0.5882 \\
+Hybrid & 72.46 & 88.67 & 92.62 & 95.78 & 0.8108 \\
 \hline
 \end{tabular}
 \end{table}
 
 % Paired intervals and resampling settings: experiments/external_dataset/results/E1/d1-test.json.
 Hybrid improved on BM25 by 2.11 percentage points in Hit@1 (95\% CI
-$[0.39, 3.82]$) and by 0.018988 in MRR@10 (95\% CI $[0.008363, 0.029811]$).
+$[0.39, 3.82]$) and by 0.0190 in MRR@10 (95\% CI $[0.0084, 0.0298]$).
 We estimated both intervals from the 2.5th and 97.5th percentiles
 of 1,000 bootstrap differences in means, using paired question-level
 resampling with replacement and seed 42.
@@ -143,13 +143,14 @@ the fixed threshold's coverage and false-confidence rate on HCMUS.
 
 % Coverage, risk and counts: experiments/external_dataset/results/E3/d1-test.json.
 % Differences and warning counts are derived from operating_point and full_coverage.
-At the fixed threshold in Figure~\ref{fig:d1-risk-coverage}, Hybrid marked
-618 of 759 D1-test queries as confident (81.42\% coverage). The top-ranked
-passage was incorrect for 148 of those queries (23.95\% risk), compared with
-209 of all 759 queries at full coverage (27.54\%). With the ranking fixed,
-the threshold trades 18.58 percentage points of coverage for a decrease
-of 3.59 percentage points in the observed top-1 error rate among confident
-results. The 141 warned queries accounted for 61 of the 209 top-1 errors.
+Figure~\ref{fig:d1-risk-coverage} shows the resulting risk--coverage
+trade-off across cosine cutoffs. At this fixed threshold, the top-ranked
+passage was incorrect for 148 of the 618 confident queries (23.95\% risk),
+compared with 209 of all 759 queries at full coverage (27.54\%). With the
+ranking fixed, the threshold trades 18.58 percentage points of coverage for
+a decrease of 3.59 percentage points in the observed top-1 error rate among
+confident results. The 141 warned queries accounted for 61 of the 209 top-1
+errors.
 
 \begin{figure}[htbp]
 \centering
@@ -176,17 +177,17 @@ define the three D1-test groups in Table~\ref{tab:d1-overlap}.
 \hline
 Overlap & $n$ & BM25 & SimCSE-VN & Hybrid \\
 \hline
-Low & 253 & 0.655681 & 0.497274 & 0.697712 \\
-Medium & 253 & 0.826705 & 0.565683 & 0.830439 \\
-High & 253 & 0.892989 & 0.701531 & 0.904188 \\
+Low & 253 & 0.6557 & 0.4973 & 0.6977 \\
+Medium & 253 & 0.8267 & 0.5657 & 0.8304 \\
+High & 253 & 0.8930 & 0.7015 & 0.9042 \\
 \hline
 \end{tabular}
 \end{table}
 
 % Paired intervals and distinct-token counts: experiments/application/results/E2/d1-test.json.
 In the low-overlap group, Hybrid gained 4.74 percentage points in Hit@1
-(95\% CI $[0.79, 8.70]$) and 0.042031 in MRR@10
-(95\% CI $[0.018749, 0.065467]$) over BM25. Both intervals include zero
+(95\% CI $[0.79, 8.70]$) and 0.0420 in MRR@10
+(95\% CI $[0.0187, 0.0655]$) over BM25. Both intervals include zero
 in each of the other groups. Across questions, the median number of
 distinct tokens in the reference passage was 129 in the low-overlap
 group and 55 in the high-overlap group. A longer labelled passage can
@@ -324,8 +325,8 @@ queries and lacked the requested information.
 
 \paragraph{Open development pilot}
 % Pilot, operating point and counts: experiments/application/results/clause-scope-pilot/summary.json.
-On a separate 16-query, source-checked development set labelled by Codex,
-we kept the published weight and warning threshold fixed. Reranking
+On a separate 16-query, source-checked development set labelled using an AI
+coding assistant, we kept the published weight and warning threshold fixed. Reranking
 excerpts within each article preserved all eight in-scope top-clause
 outcomes (seven correct). Requiring BM25, dense and Hybrid to agree
 on the leading topic still accepted the same one of six near-scope

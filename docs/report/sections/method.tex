@@ -335,8 +335,8 @@ The application does not train a new encoder. It applies a community checkpoint
 trained following the SimCSE recipe on PhoBERT-base~\cite{nguyen-tuan-nguyen-2020-phobert}
 (\texttt{VoVanPhuc/sup-SimCSE-VietNamese-phobert-base}).\footnote{\url{https://hf.co/VoVanPhuc/sup-SimCSE-VietNamese-phobert-base}}
 Its model card does not state the training data, so its scores are not results
-of the SimCSE paper. The following design specifies offline indexing and online
-query processing for the planned application.
+of the SimCSE paper. The following design specifies the offline indexing and online
+query processing used in our application.
 
 % Corpus details: data/d2/README.md and data/d2/documents.yaml (decision D-17).
 \textbf{Indexing.} The assistant indexes the undergraduate training
