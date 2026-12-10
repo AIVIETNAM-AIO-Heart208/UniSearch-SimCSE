@@ -4,6 +4,27 @@ Nhóm so sánh BM25, SimCSE-VN và Hybrid trên cùng câu hỏi, với cấu h�
 
 Lượt [đối chiếu giao diện trước và sau](results/ui-review/search-behavior.json) lưu các căn cứ hiển thị của bản lịch sử. Việc triển khai trước deadline theo [checklist Final](../../docs/UniSearch-SimCSE-Implementation-Checklist-Final.md).
 
+## Kiểm chứng ngữ nghĩa K24
+
+[Bộ đáp án đã chốt trước khi chạy](../../data/development/semantic-display-audit.json) dùng cho sửa hiển thị và tách khỏi benchmark gốc. Khi chạy lại, dùng môi trường demo có Playwright và Chrome, từ gốc bản mã nguồn tương ứng. Chọn một đường dẫn đầu ra mới.
+
+```powershell
+$env:PYTHONPATH = 'src'
+$auditPython = '.\outputs\demo-venv\Scripts\python.exe'
+$auditOracle = (Get-FileHash data/development/semantic-display-audit.json -Algorithm SHA256).Hash.ToLowerInvariant()
+& $auditPython -X utf8 -m experiments.application.trace_semantic_display --output outputs/development/semantic-correctness-audit/trace-replay.json
+& $auditPython -X utf8 -m experiments.application.check_semantic_display --oracle-sha256 $auditOracle --include-details --output outputs/development/semantic-correctness-audit/chrome-replay.json
+```
+
+Trình kiểm Chrome chạy ba chế độ được hỗ trợ tại cùng cấu hình và đọc thật phần mở mặc định, mục lục, Điều cùng chủ đề, nguồn, bảng, lời giải thích và đoạn truy xuất ban đầu. Dùng `--methods bm25`, `dense` hoặc `hybrid` để chạy riêng từng phương pháp. [Bảng đối chiếu và bằng chứng](results/semantic-display-audit.md)
+
+Để phát lại [lượt kiểm có trọng tâm](results/semantic-display-audit.md#kiểm-lại-có-trọng-tâm), dùng hai script lưu cùng bằng chứng cục bộ. Script thứ hai đọc các chỉ mục và PDF/TXT đã chuẩn bị trong `outputs/development/final-release-audit/library/`. Dùng đích mới và giữ cấu hình demo trong khối trên.
+
+```powershell
+& $auditPython -X utf8 outputs/development/semantic-correctness-audit/check-holdout.py --output outputs/development/semantic-correctness-audit/holdout-replay.json
+& $auditPython -X utf8 outputs/development/semantic-correctness-audit/check-followup-chrome.py --output outputs/development/semantic-correctness-audit/followup-targeted-replay.json
+```
+
 ## Kiểm hiển thị trước deadline
 
 Dùng môi trường demo và checkpoint cục bộ. Mốc `d167964` chạy lệnh `compare_clause_scope` bên dưới với đích `baseline-pilot`. Trên bản đã cập nhật hiển thị, chạy lại với đích `after-pilot`, rồi dùng hai bản chụp để đối chiếu. Các tệp đã công bố vẫn là kết quả của cấu hình và giao diện ghi trong manifest của chúng.

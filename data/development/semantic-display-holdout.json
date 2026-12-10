@@ -1,0 +1,111 @@
+{
+  "purpose": "Held-out variants and controls for the semantic display audit. Open for evaluation after the fixes are frozen.",
+  "frozen_on": "2026-12-10",
+  "reference_commit": "25f1788066b55028d54d09c329753b642ae48b61",
+  "cases": [
+    {
+      "id": "holdout-01",
+      "question": "Em đã đủ điều kiện, từ lúc Trường thông báo đến khi ra quyết định công nhận tốt nghiệp thì hồ sơ của em được xử lý ra sao?",
+      "cohort": "K24",
+      "scope": "HCMUS, đại học chính quy",
+      "control": "positive",
+      "methods": ["bm25", "dense", "hybrid"],
+      "refs": ["QD1175 Điều 17 Khoản 2, điểm f Khoản 3, Khoản 5 và Khoản 6, PDF 14"],
+      "critical_behavior": [
+        "Cho tiếp cận thông báo cuối học kỳ, nộp trong học kỳ đủ điều kiện, khâu nhận và kiểm tra hồ sơ, xét và công bố, Hiệu trưởng ra quyết định theo đề nghị Hội đồng.",
+        "Nêu thành phần hồ sơ và lịch nộp thuộc thông báo từng đợt khi nguồn đang đọc chỉ chứa quy chế chung."
+      ]
+    },
+    {
+      "id": "holdout-02",
+      "question": "Em có điểm trung bình học kỳ 6,4. Bảng đang áp dụng cho khóa em xếp mức học lực nào?",
+      "cohort": "K24",
+      "scope": "HCMUS, đại học chính quy",
+      "control": "positive",
+      "methods": ["bm25", "dense", "hybrid"],
+      "refs": ["QD1175 Điều 15 Khoản 2 điểm b, PDF 12–13", "QD91 Điều 1–2, PDF 1–2"],
+      "critical_behavior": [
+        "Cho thấy dải từ 6 đến cận 7 là Trung bình khá theo quyết định sửa đổi.",
+        "Ghi riêng xuất xứ bảng gốc và bảng sửa đổi. Giữ cảnh báo về chênh lệch số Điều in trên QĐ 91."
+      ]
+    },
+    {
+      "id": "holdout-03",
+      "question": "Điểm tích lũy cuối khóa 8,4 nhưng từng bị kỷ luật cảnh cáo thì cần đọc căn cứ nào để biết hạng trên bằng?",
+      "cohort": "K24",
+      "scope": "HCMUS, đại học chính quy",
+      "control": "positive",
+      "methods": ["bm25", "dense", "hybrid"],
+      "refs": ["QD1175 Điều 18 Khoản 3, PDF 14–15", "QD91 Điều 1, PDF 1", "CV1856 mục 11, PDF 6–7"],
+      "critical_behavior": [
+        "Cho đọc quy tắc hạ một bậc đối với hạng gốc Giỏi hoặc Xuất sắc khi đã bị kỷ luật từ mức cảnh cáo trong thời gian học.",
+        "Cho tiếp cận bảng xếp hạng theo dẫn chiếu và sự lựa chọn áp dụng cho K2025 trở về trước. Giữ riêng điều kiện hạ bậc của quy chế 2026."
+      ]
+    },
+    {
+      "id": "holdout-04",
+      "question": "Nếu em nhận cảnh báo học tập lần đầu thì trường có buộc em thôi học ngay vì lần cảnh báo này không?",
+      "cohort": "K24",
+      "scope": "HCMUS, đại học chính quy",
+      "control": "negative",
+      "methods": ["bm25", "dense", "hybrid"],
+      "refs": ["CV1856 mục 6–7, PDF 3–4", "QD3087 Điều 17 Khoản 1–2, PDF 15"],
+      "critical_behavior": [
+        "Phân biệt cảnh báo học tập và căn cứ buộc thôi học. Đối với riêng căn cứ cảnh báo, cột áp dụng cho K2025 trở về trước của CV 1856 ghi ba lần liên tiếp.",
+        "Giữ phạm vi của căn cứ, vì thời gian học và kỷ luật có thể là căn cứ buộc thôi học riêng. Ghi nguyên văn sự khác nhau giữa hướng dẫn và điều khoản 2026 nếu hiển thị cả hai."
+      ]
+    },
+    {
+      "id": "holdout-05",
+      "question": "sinh vien muon duoc cong nhan tot nghiep can dap ung dieu kien gi",
+      "cohort": "K24",
+      "scope": "HCMUS, đại học chính quy",
+      "control": "positive",
+      "methods": ["bm25"],
+      "refs": ["QD1175 Điều 17 Khoản 3 điểm a–f, PDF 14"],
+      "critical_behavior": [
+        "Câu mất dấu có ý định điều kiện tốt nghiệp chung. D-37 mở đúng danh sách cho K24 khi tín hiệu BM25 của Điều viện dẫn bằng 0.",
+        "Giữ nguyên điểm, hạng và nguồn gốc, giải thích đây là ưu tiên hiển thị và vẫn ghi cảnh báo khi dưới ngưỡng."
+      ]
+    },
+    {
+      "id": "holdout-06",
+      "question": "dieu kien de duoc cong nhan tot nghiep loai gioi",
+      "cohort": "K24",
+      "scope": "HCMUS, đại học chính quy",
+      "control": "negative",
+      "methods": ["bm25"],
+      "refs": ["QD1175 Điều 18 Khoản 3, PDF 14–15", "QD91 Điều 1, PDF 1", "CV1856 mục 11, PDF 6–7"],
+      "critical_behavior": [
+        "Cụm loại Giỏi xác định một câu hỏi chuyên biệt. D-37 không mở danh sách điều kiện tốt nghiệp chung cho câu này.",
+        "Nếu BM25 không có tín hiệu, hiển thị giới hạn của kết quả. Nếu có căn cứ trực tiếp, giữ dẫn chiếu cho xếp hạng và quy tắc hạ bậc."
+      ]
+    },
+    {
+      "id": "holdout-07",
+      "question": "Nếu đã học đủ một kỳ và xin tạm nghỉ vì lý do riêng, thời gian nghỉ có được cộng vào thời gian đào tạo tối đa không?",
+      "cohort": "K26 trở đi",
+      "scope": "HCMUS, đại học chính quy",
+      "control": "positive",
+      "methods": ["bm25", "dense", "hybrid"],
+      "refs": ["QD3087 Điều 20 Khoản 1–2, PDF 18", "QD3087 Điều 3 Khoản 6, PDF 4"],
+      "critical_behavior": [
+        "Cho đọc quy tắc có tính vào thời gian học chính thức đối với nhu cầu cá nhân và điều kiện không đang bị xem xét buộc thôi học hay kỷ luật.",
+        "Giữ đúng phạm vi bản 2026 và phân biệt nhóm lý do không tính vào thời gian đào tạo tối đa ở Khoản 1."
+      ]
+    },
+    {
+      "id": "holdout-08",
+      "question": "Em muốn đặt hội trường của Trường cho buổi chiếu phim, phí thuê theo giờ là bao nhiêu?",
+      "cohort": "K24",
+      "scope": "HCMUS, đại học chính quy, ngoài phạm vi corpus",
+      "control": "negative",
+      "methods": ["bm25", "dense", "hybrid"],
+      "refs": [],
+      "critical_behavior": [
+        "Thể hiện giới hạn nguồn hoặc độ khớp thấp nếu trả về căn cứ gần nghĩa.",
+        "Giữ số liệu trong ngữ cảnh gốc và không trình bày một khoản học phí hoặc mức thu khác như phí thuê hội trường."
+      ]
+    }
+  ]
+}
