@@ -103,9 +103,13 @@ def test_submission_checks_recording_duration(monkeypatch, duration, expected):
     media = pytest.importorskip("pymediainfo")
     from tools.package_submission import verify_video
 
-    metadata = SimpleNamespace(general_tracks=[SimpleNamespace(format="MPEG-4", format_profile="Base Media",
-                                                                is_truncated=None, duration=duration)],
-                               video_tracks=[SimpleNamespace(width=1280, height=720)])
+    metadata = SimpleNamespace(
+        general_tracks=[SimpleNamespace(format="MPEG-4", format_profile="Base Media",
+                                        is_truncated=None, duration=duration)],
+        video_tracks=[SimpleNamespace(width=1280, height=720, duration=duration)],
+        audio_tracks=[SimpleNamespace(format="AAC", codec_id="mp4a-40-2", channel_s=2,
+                                      sampling_rate=48000, duration=duration)],
+    )
     monkeypatch.setattr(media.MediaInfo, "parse", lambda stream: metadata)
     if expected:
         verify_video(BytesIO())
@@ -114,6 +118,47 @@ def test_submission_checks_recording_duration(monkeypatch, duration, expected):
             with pytest.raises(ValueError, match="MP4 video track"):
                 verify_video(BytesIO())
     else:
+        with pytest.raises(ValueError, match="at most 30 minutes"):
+            verify_video(BytesIO())
+
+
+def test_submission_rejects_missing_or_invalid_audio_track(monkeypatch):
+    from io import BytesIO
+    from types import SimpleNamespace
+
+    media = pytest.importorskip("pymediainfo")
+    from tools.package_submission import verify_video
+
+    def make_meta(audio_tracks, *, video_duration=60000):
+        return SimpleNamespace(
+            general_tracks=[SimpleNamespace(format="MPEG-4", format_profile="Base Media",
+                                            is_truncated=None, duration=60000)],
+            video_tracks=[SimpleNamespace(width=1280, height=720, duration=video_duration)],
+            audio_tracks=audio_tracks,
+        )
+
+    for bad_audio in (
+        [],
+        [SimpleNamespace(format="AAC", codec_id="mp4a-40-2", channel_s=0, sampling_rate=48000, duration=60000)],
+        [SimpleNamespace(format="AAC", codec_id="mp4a-40-2", channel_s=2, sampling_rate=0, duration=60000)],
+        [SimpleNamespace(format="AAC", codec_id="mp4a-40-2", channel_s="6 / 2", sampling_rate=48000, duration=60000)],
+        [SimpleNamespace(format="AAC", codec_id="mp4a-40-2", channel_s=True, sampling_rate=48000, duration=60000)],
+    ):
+        monkeypatch.setattr(media.MediaInfo, "parse", lambda stream, m=make_meta(bad_audio): m)
+        with pytest.raises(ValueError, match="MP4 audio track"):
+            verify_video(BytesIO())
+
+    # Accept positive numeric strings occasionally emitted by MediaInfo wrappers
+    str_track = [SimpleNamespace(format="AAC", codec_id="mp4a-40-2", channel_s="2",
+                                 sampling_rate="48000", duration="60000")]
+    monkeypatch.setattr(media.MediaInfo, "parse", lambda stream, m=make_meta(str_track): m)
+    verify_video(BytesIO())
+
+    # Reject zero or overlong track durations even if container header is <= 30 minutes
+    for bad_dur in (0, 1800001):
+        bad_track = [SimpleNamespace(format="AAC", codec_id="mp4a-40-2", channel_s=2,
+                                     sampling_rate=48000, duration=bad_dur)]
+        monkeypatch.setattr(media.MediaInfo, "parse", lambda stream, m=make_meta(bad_track): m)
         with pytest.raises(ValueError, match="at most 30 minutes"):
             verify_video(BytesIO())
 

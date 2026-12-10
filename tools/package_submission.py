@@ -57,8 +57,24 @@ def write_member(bundle: ZipFile, name: str, source: BinaryIO, size: int, timest
     return checksum.hexdigest()
 
 
+def _positive_number(value) -> bool:
+    if value is None or isinstance(value, bool):
+        return False
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return False
+    return math.isfinite(numeric) and numeric > 0
+
+
+def _valid_duration(value, *, max_ms: float = 30 * 60 * 1000) -> bool:
+    if not _positive_number(value):
+        return False
+    return float(value) <= max_ms
+
+
 def verify_video(stream: BinaryIO) -> None:
-    """Check the recording's MP4 container, video track and assignment duration limit."""
+    """Check the recording's MP4 container, video track, audio track and assignment duration limit."""
     try:
         from pymediainfo import MediaInfo
     except ImportError as exc:
@@ -67,11 +83,23 @@ def verify_video(stream: BinaryIO) -> None:
     container = next(iter(media.general_tracks), None)
     if (not container or container.format != "MPEG-4" or container.is_truncated == "Yes"
             or (container.format_profile or "").startswith(("QuickTime", "3GPP"))
-            or not any(t.width and t.height for t in media.video_tracks)):
+            or not any(_positive_number(getattr(t, "width", None)) and _positive_number(getattr(t, "height", None))
+                       for t in media.video_tracks)):
         raise ValueError("Demo.mp4 must contain an MP4 video track")
-    duration_ms = float(container.duration or 0)
-    if not math.isfinite(duration_ms) or not 0 < duration_ms <= 30 * 60 * 1000:
+    audio_tracks = getattr(media, "audio_tracks", ()) or ()
+    has_audio = any(
+        _positive_number(getattr(t, "channel_s", None))
+        and _positive_number(getattr(t, "sampling_rate", None))
+        and (getattr(t, "format", None) or getattr(t, "codec_id", None))
+        for t in audio_tracks
+    )
+    if not has_audio:
+        raise ValueError("Demo.mp4 must contain an MP4 audio track")
+    if not _valid_duration(container.duration):
         raise ValueError("Demo.mp4 must have a positive duration of at most 30 minutes")
+    for track in (*media.video_tracks, *audio_tracks):
+        if getattr(track, "duration", None) is not None and not _valid_duration(track.duration):
+            raise ValueError("Demo.mp4 must have a positive duration of at most 30 minutes")
 
 
 def source_paths() -> list[Path]:
