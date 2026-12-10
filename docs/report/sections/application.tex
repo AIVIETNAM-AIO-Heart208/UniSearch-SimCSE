@@ -29,6 +29,42 @@ the scan that the team corrected. The score explanation shows the method,
 ranking score and cosine of the retrieved text. A heading match is labelled
 as such and readers can consult the text below it.
 
+% Implementation and decision record: apps/evidence_selection.py; docs/application/PROJECT.md (D-44).
+% Post-retrieval diagnostics and limits: experiments/application/results/retrieval-display.md.
+After raw ranking, an application-layer selector (\emph{Guarded A2}) may
+replace the displayed chunk within the same structured article without altering
+article order, article scores, document scope, fusion weight, warning threshold,
+published benchmarks (D1-test and D2-test), or the graduation priority rule
+below (which retains precedence on matching broad queries). Rule
+\texttt{G1\_heading\_only} leaves a bare article heading for the highest-scoring
+numbered clause (keeping unnumbered clauses with body text unchanged). Rule
+\texttt{G2\_statutory\_list} replaces a heading or secondary clause with a
+polarity-compatible enumerated condition clause ($\ge 2$ items) only for general
+condition-listing queries free of disqualifiers (procedures, authorities, grade
+tiers, deadlines, fees, yes/no checks, avoidance phrasing, exceptions, or
+explicit clause citations), requiring lexical overlap, focus-term coverage
+$\ge 0.50$, cosine $\ge 0.62$, and margin $\le 0.10$ from the article's maximum
+cosine (lexical signals only under BM25). % apps/evidence_selection.py
+Replaced cards show a dedicated badge, both original and selected cosines, and
+the verbatim original chunk in a collapsible drawer; HCMUS and ViRHE4QA warnings
+conservatively check the minimum of both cosines without auto-expanding cards
+below threshold. % apps/app.py
+
+These post-processing checks are separate from the frozen retrieval benchmarks
+in Section~\ref{sec:results}. Guarded A2 preserved all 2{,}448 ranks across the
+16 HCMUS pilot queries and all 199{,}584 ranks across the 224 D1-dev queries;
+D2-test was never used for tuning. In replaying 15 labelled HCMUS display cases,
+zero-click evidence rose from 8 to 9 under Hybrid with graduation priority
+(7 to 8 under BM25) and from 2 to 6 without it (1 to 4 under BM25). On the 224
+D1-dev queries, \texttt{G1\_heading\_only} fired at rank one on 5 Hybrid,
+2 SimCSE-VN and 7 BM25 queries, while \texttt{G2\_statutory\_list} fired on 0
+top-three results across all three methods, showing its narrow scope. Because
+it stays inside the retrieved article and uses regex/structural guards, it
+cannot fix article-level misses or verify answers; extra multi-topic and typo
+checks in repository notes are small internal diagnostic suites rather than
+independent held-out benchmarks, and neither user testing nor live
+screen-reader testing was performed before submission. % experiments/application/results/retrieval-display.md
+
 In a historical test of three graduation eligibility phrasings across two
 admission cohorts, the first card opened the applicable clause in
 six of six trials, up from zero. Responses to the original sixteen development
@@ -68,9 +104,13 @@ numbers whose positions match a page margin and preserves the offsets of
 the remaining source text. The library keeps the original file so the
 reader can rebuild an obsolete or damaged index. If the response to an
 import is lost, the reader can retry from the original file selection.
-Importing the same bytes again reuses the catalogue entry.
-% Implementation and regression tests: apps/document_library.py, apps/library.js,
-% src/simcse_lab/retrieval/library.py, tests/test_document_library.py.
+Importing the same bytes again reuses the catalogue entry. For documents with
+parsed articles and clauses, \emph{Guarded A2} may promote a within-article
+clause while disclosing the original excerpt and cosines; non-BM25 queries with
+reference cosine below 0.62 show a non-blocking notice that no calibrated
+threshold exists for uploaded documents.
+% Implementation and regression tests: apps/document_library.py, apps/evidence_selection.py, apps/library.js,
+% src/simcse_lab/retrieval/library.py, tests/test_document_library.py, tests/test_evidence_selection.py.
 
 On the imported PDF of Decision 1175/QD-KHTN, Hybrid returned the correct
 article, clause and page with all required evidence at rank one for four

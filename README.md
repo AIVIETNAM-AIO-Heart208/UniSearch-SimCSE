@@ -2,7 +2,7 @@
 
 Đồ án nghiên cứu **SimCSE** và xây dựng trợ lý tra cứu quy chế học vụ tiếng Việt theo **Option 1 – Practical Application**. Nhóm đã so sánh BM25, SimCSE-VN và truy hồi lai trên [D1-test](experiments/external_dataset/results/E1/d1-test.md) và [D2-test quy chế HCMUS](experiments/application/results/D2/d2-test.md). Tiến độ và phân công được theo dõi trong [checklist đồ án](docs/PLAN.md).
 
-**Bài nộp Nhóm 14.** Hồ sơ chờ video đã có PDF, mã nguồn và corpus HCMUS. Minh phụ trách bản ghi chính thức. [Checklist triển khai trước deadline](docs/UniSearch-SimCSE-Implementation-Checklist-Final.md) · [Cách đóng gói và kiểm video](docs/README.md#báo-cáo-và-video)
+**Bài nộp Nhóm 14.** Ứng dụng **Folio Split v3** (đã hợp nhất HCMUS, ViRHE4QA, thư viện PDF/TXT và hậu xử lý thận trọng **Guarded A2** theo `D-44`) đạt trạng thái `READY WITH DOCUMENTED LIMITATIONS` sau lượt Independent Final Release Audit ngày 10/12. Hồ sơ chờ video `outputs/submission/Ho-so-cho-video.zip` đã có PDF báo cáo 12 trang đồng bộ, mã nguồn và corpus HCMUS; Minh phụ trách bản ghi chính thức. [Checklist triển khai trước deadline](docs/UniSearch-SimCSE-Implementation-Checklist-Final.md) · [Cách đóng gói và kiểm video](docs/README.md#báo-cáo-và-video)
 
 ## Bản đồ repo
 
