@@ -22,18 +22,20 @@ from urllib.parse import urlsplit
 
 from simcse_lab.model.encoders import MAX_LENGTH, MODEL_ID, REVISION, SimCSEEncoder, verify_snapshot
 from simcse_lab.regulation_excerpts import (
-    excerpt_span, load_article_sources, render_context, render_excerpt, source_window,
+    _table, excerpt_span, load_article_sources, render_context, render_excerpt, source_window,
 )
 from simcse_lab.retrieval import preprocess as retrieval_preprocess
 from simcse_lab.retrieval.ingest import _CLAUSE, article_chunks, clause_spans
 from simcse_lab.retrieval.search import RetrievalIndex
 
 if __package__:
-    from .evidence_selection import SelectionDecision, select_evidence
+    from .evidence_selection import SelectionDecision, fold_vi, query_list_intent, select_evidence
     from .evidence_selection import is_heading_only as _heading_only
+    from .source_context import condition_readings, explicit_readings, is_indirect_evidence, procedure_readings
 else:
-    from evidence_selection import SelectionDecision, select_evidence
+    from evidence_selection import SelectionDecision, fold_vi, query_list_intent, select_evidence
     from evidence_selection import is_heading_only as _heading_only
+    from source_context import condition_readings, explicit_readings, is_indirect_evidence, procedure_readings
 
 D1_ARCHIVE = "https://github.com/DoPhamPhucTinh/R2GQA/blob/0653933b6f28b8a05bb822997aed734f7590670e/ViRHE4QA.zip"
 
@@ -43,6 +45,12 @@ COHORTS = ("K21", "K22", "K23", "K24", "K25", "K26 trở đi", "Trước K21", A
 TRACKS = ("Chính quy", "Từ xa", ALL)
 EARLY_COHORT_NOTICE = ("Demo chưa có quy chế nền cho khóa tuyển trước năm 2021. "
                        "Bạn có thể chọn Tra cứu chung để tham khảo hai văn bản hiện có.")
+TRANSITION = json.loads(
+    (Path(__file__).resolve().parents[1] / "data/d2/hcmus-transition-links.json").read_text(encoding="utf-8")
+)
+AMENDMENT_DISPLAY = json.loads(
+    (Path(__file__).resolve().parents[1] / "data/d2/hcmus-amendment-display.json").read_text(encoding="utf-8")
+)
 
 _SVG_BRAND = (
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -245,6 +253,25 @@ def _amendments(chunk: dict) -> str:
     return "".join(amendments)
 
 
+def _amendment_tables(chunk, *, point=None, expand=False):
+    tables = []
+    for change in chunk.get("sua_doi", []):
+        decision = change["so_hieu"]
+        record = AMENDMENT_DISPLAY.get(decision)
+        if (record is None or record["source_url"] != change["source_url"]
+                or chunk["clause"] != record["target_clause"]
+                or point not in (None, record["target_point"])):
+            continue
+        title = f"QĐ {decision} · PDF {record['pages']}"
+        body = (f'<p>{escape(record["scope"])}</p>'
+                f'{_table(record["headers"], record["rows"], title)}'
+                f'<p>{source_link(record["source_url"], f"Mở bản ký QĐ {decision}")}</p>')
+        tables.append(body if expand else
+                      f'<details class="read-more" data-evidence-kind="amendment">'
+                      f'<summary>Xem bảng theo {escape(title)}</summary>{body}</details>')
+    return "".join(tables)
+
+
 def _source_line(chunk: dict, pages=None) -> str:
     url = chunk.get("source_url", "")
     location = "Chưa xác định được vị trí trong PDF"
@@ -279,8 +306,103 @@ def _source_tech_note(chunk: dict) -> str:
             'nhóm đã hiệu đính (đối chiếu SHA-256 trong data/d2/documents.yaml); chưa suy đoán số trang PDF.</p>')
 
 
+def _transition_notice(chunk, cohort, *, question=None):
+    if cohort not in COHORTS[:5] or chunk["doc_id"] != "hcmus-qcdt-2021":
+        return ""
+    article = str(chunk["article"])
+    query = f" {fold_vi(question or '')} "
+    items = [item for item in TRANSITION["items"] if article in item["articles"]
+             and (chunk["clause"] in item["articles"][article]
+                  or (question is None and chunk["clause"] is None)
+                  or any(f" {topic} " in query for topic in fold_vi(item["title"]).split(" va ")))]
+    if not items:
+        return ""
+    locations = []
+    for item in items:
+        first, last = item["pages"]
+        pages = str(first) if first == last else f"{first}–{last}"
+        locations.append(f'Mục {item["number"]} · {item["title"]} · PDF {pages}')
+    link = source_link(TRANSITION["pdf"], f'Xem CV {TRANSITION["source"]}')
+    return (f'<aside class="amendment" data-evidence-kind="transition">{link} áp dụng cho K2025 về trước. '
+            f'{escape(". ".join(locations))}. Bên dưới là văn bản gốc năm 2021. '
+            'Đọc hướng dẫn để xác định quy định áp dụng cho khóa đã chọn.</aside>')
+
+
+def _render_reading(reading, index, sources, cohort):
+    base = index.chunks[index.groups[reading.article_id][0]]
+    target = dict(base, clause=reading.number, clause_id=reading.clause_id)
+    source = sources[reading.article_id]
+    title = f"Điều {target['article']}"
+    if reading.number is not None:
+        title = f"{_clause_label(reading.number, reading.clause_id)} {title}"
+    if reading.point:
+        title = f"Điểm {reading.point} {title}"
+    pages = source.pages(reading.start, reading.end)
+    passage = render_context(source.text[reading.start:reading.end], target)
+    notice = _transition_notice(target, cohort) + _amendments(target)
+    amendment = _amendment_tables(target, point=reading.point, expand=True)
+    if amendment:
+        passage = (f'{amendment}<details class="read-more"><summary>Bảng gốc năm 2021 (đã sửa đổi)</summary>'
+                   f'{passage}</details>')
+    content = f'<div class="passage"><h4>{escape(title)}</h4>{notice}{passage}{_source_line(target, pages)}</div>'
+    return title, content
+
+
+def _reference_details(readings, index, sources, cohort):
+    details = []
+    for item in readings:
+        title, content = _render_reading(item, index, sources, cohort)
+        details.append(
+            '<details class="read-more" data-evidence-kind="reference">'
+            f'<summary>Căn cứ dẫn chiếu · {escape(title)}</summary>{content}</details>'
+        )
+    return "".join(details)
+
+
+def _indirect_caution(question, chunk, sources, *, intent):
+    if not is_indirect_evidence(question, chunk, sources, intent=intent):
+        return ""
+    return ('<p class="scope-guidance" data-evidence-kind="indirect"><strong>Căn cứ gián tiếp.</strong> '
+            'Đoạn này nêu các điều kiện được áp dụng. Cần đối chiếu thêm trước khi kết luận '
+            'về trường hợp không được áp dụng.</p>')
+
+
+def _supporting_readings(index, group, sources, question, cohort):
+    if not sources or index is None:
+        return "", ""
+    primary, _ = group[0]
+    source = sources.get(primary["article_id"])
+    selected = source_window(primary, source) if source is not None else None
+    if selected is None:
+        return "", ""
+    transition = _transition_notice(primary, cohort, question=question)
+    intent = query_list_intent(question)
+    caution = _indirect_caution(question, primary, sources, intent=intent)
+    cited = [item for item in explicit_readings(primary, sources) if item.article_id in index.groups]
+    blocks = []
+    steps = procedure_readings(question, group, sources)
+    if steps:
+        blocks.append(("procedure", "Các bước theo văn bản", steps))
+    chapters = [primary, *(index.chunks[index.groups[item.article_id][0]] for item in cited)]
+    prerequisites = list(dict.fromkeys(
+        item for chapter in chapters
+        for item in condition_readings(question, chapter, sources.get(chapter["article_id"]), intent=intent)
+        if (item.article_id, item.clause_id) != (primary["article_id"], selected[0])
+    ))
+    if prerequisites:
+        blocks.append(("conditions", "Điều kiện và hồ sơ theo văn bản", prerequisites))
+    bodies = []
+    for kind, label, readings in blocks:
+        body = "".join(_render_reading(item, index, sources, cohort)[1] for item in readings)
+        if kind == "procedure":
+            body += ('<p>Nếu các trích đoạn chưa nêu đủ thành phần hồ sơ hoặc lịch nộp, '
+                     'xem thông báo của Trường cho đợt áp dụng, nếu có.</p>')
+        bodies.append(f'<aside class="passage" data-evidence-kind="{kind}"><h3>{label}</h3>{body}</aside>')
+    return transition + caution, "".join(bodies) + _reference_details(cited, index, sources, cohort)
+
+
 def _article_context(chunk, source, selected, *, prioritized=False, retrieved_clause=None,
-                     toc_id: str = "") -> tuple[str, str, str, str]:
+                     toc_id="", index=None, sources=None, cohort=None, question="") -> tuple[str, str, str, str]:
     """Return (toolbar_btn_html, quickbar_html, toc_drawer_html, panels_html)."""
     if not source or selected is None:
         fallback = ('<p class="source-line fallback-source-note">Chưa đối chiếu được toàn văn Điều này với chỉ mục. '
@@ -312,9 +434,10 @@ def _article_context(chunk, source, selected, *, prioritized=False, retrieved_cl
 
     controls, chips, panels = [], [], []
     return_label = "Về đoạn ưu tiên" if prioritized else "Về đoạn được tìm thấy"
+    intent = query_list_intent(question)
     for clause_id, (start, end, number) in (lead, *numbered):
         text = source.text[start:end]
-        citation = dict(chunk, clause_id=clause_id, clause=number)
+        citation = dict(chunk, clause_id=clause_id, clause=number, text=text, char_start=start, char_end=end)
         body = render_context(text, citation)
         if not body and number is None:
             continue
@@ -354,10 +477,16 @@ def _article_context(chunk, source, selected, *, prioritized=False, retrieved_cl
             f'aria-current="{"true" if is_selected else "false"}" title="{escape(label, quote=True)}">'
             f'{marker}{escape(short_label)}</button>'
         )
+        guidance = _transition_notice(citation, cohort)
+        references = ""
+        if index is not None and sources:
+            guidance += _indirect_caution(question, citation, sources, intent=intent)
+            cited = [item for item in explicit_readings(citation, sources) if item.article_id in index.groups]
+            references = _reference_details(cited, index, sources, cohort)
         panels.append(
             f'<div hidden class="clause-panel passage" data-clause-body="{key}">'
             f'<h3 class="reading-heading-anchor" tabindex="-1">Điều {escape(str(article))} · {escape(label)}</h3>'
-            f'{_amendments(citation)}{body}'
+            f'{guidance}{_amendments(citation)}{_amendment_tables(citation)}{body}{references}'
             f'{_source_line(citation, pages)}'
             f'<button type="button" class="return-to-excerpt">{_SVG_BACK} {return_label}</button></div>'
         )
@@ -385,7 +514,8 @@ def _article_context(chunk, source, selected, *, prioritized=False, retrieved_cl
 
 def _edition_body(chunk: dict, index, *, expand_excerpt: bool = False, sources=None, related=False,
                   include_toc: bool = True, retrieved_chunk=None, toc_id: str = "",
-                  selection_label: str = "", raw_excerpt: bool = False) -> str:
+                  selection_label: str = "", raw_excerpt: bool = False, preface="", related_readings="",
+                  cohort=None, question="") -> str:
     siblings = [index.chunks[i] for i in index.groups[chunk["article_id"]]] if index is not None else []
     source = (sources or {}).get(chunk["article_id"])
     selected = source_window(chunk, source) if source is not None else None
@@ -429,7 +559,9 @@ def _edition_body(chunk: dict, index, *, expand_excerpt: bool = False, sources=N
         toc_btn, quickbar, toc_drawer, clause_panels = _article_context(
             chunk, source, selected, prioritized=is_preferred,
             retrieved_clause=retrieved_clause, toc_id=toc_id,
+            index=index, sources=sources, cohort=cohort, question=question,
         )
+    amended_excerpt = _amendment_tables(chunk) if include_toc and selected is not None else ""
     citation_html = _source_line(chunk, pages)
     if related or not include_toc:
         rel_toolbar = (
@@ -444,8 +576,8 @@ def _edition_body(chunk: dict, index, *, expand_excerpt: bool = False, sources=N
         return (
             f'<div class="folio-masthead-extra">{citation_html}</div>'
             f'{rel_toolbar}{quickbar}{toc_drawer}'
-            f'<div class="folio-body"><div class="primary-passage">{_amendments(chunk)}'
-            f'<div class="passage">{rel_label}{excerpt}</div></div>'
+            f'<div class="folio-body"><div class="primary-passage">{preface}{_amendments(chunk)}'
+            f'<div class="passage">{rel_label}{amended_excerpt}{excerpt}</div></div>'
             f'{clause_panels}</div>'
         )
     return (
@@ -459,7 +591,9 @@ def _edition_body(chunk: dict, index, *, expand_excerpt: bool = False, sources=N
         f'</div>{toc_btn}</div>'
         f'{quickbar}{toc_drawer}'
         f'<div class="folio-body">'
-        f'<div class="primary-passage">{_amendments(chunk)}<div class="passage">{excerpt}</div></div>'
+        f'<div class="primary-passage">{preface}{_amendments(chunk)}'
+        f'<div class="passage">{amended_excerpt}{excerpt}</div>'
+        f'{related_readings}</div>'
         f'{clause_panels}</div>'
     )
 
@@ -620,6 +754,7 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
                 chunk, index, sources=sources, related=True, toc_id=alt_toc_id,
                 retrieved_chunk=alt_orig,
                 selection_label=("Đoạn ưu tiên trong cùng Điều" if alt_dec is not None else ""),
+                cohort=cohort, question=question, preface=_transition_notice(chunk, cohort, question=question),
             )
             alt_badge = _rank_badge(alt_dec.badge) if alt_dec is not None else ""
             if alt_dec is not None and alt_orig is not None:
@@ -645,11 +780,13 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
             if candidate_id != primary["chunk_id"]:
                 retrieved_chunk = index.by_chunk[candidate_id]
         toc_id = f"toc-{method_slug}-r{number}"
+        preface, related_readings = _supporting_readings(index, chunks, sources, question, cohort)
         body = _edition_body(
             primary, index,
             expand_excerpt=direct,
             sources=sources, retrieved_chunk=retrieved_chunk, toc_id=toc_id,
-            selection_label=selection_label,
+            selection_label=selection_label, preface=preface, related_readings=related_readings,
+            cohort=cohort, question=question,
         )
         related = (
             f'<details class="read-more related-articles"><summary><span class="drawer-summary-left">'
@@ -708,9 +845,10 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
             scope_label += " · Quy chế 2021 và 2026"
         scope_label = _scope_line(scope_label, question)
         if cohort not in (ALL, "K26 trở đi"):
+            transition = source_link(TRANSITION["notice"], "Hướng dẫn áp dụng cho K2025 trở về trước")
             scope_label += ('<p class="scope-guidance">Theo Điều 27 Quy chế 2026, Trường lựa chọn áp dụng '
-                            'quy định mới có lợi hơn. Chọn Tra cứu chung để đối chiếu hai bản, '
-                            'hoặc K26 trở đi để chỉ tra Quy chế 2026.</p>')
+                            f'quy định mới có lợi hơn. {transition} là nguồn bổ sung ngoài chỉ mục, '
+                            'cần đọc cùng khi xác định quy định đang áp dụng.</p>')
         elif cohort == "K26 trở đi":
             scope_label += '<p class="scope-guidance">Chọn Tra cứu chung để đối chiếu hai bản.</p>'
     notice_class = "match-notice info-notice" if warning_tone == "info" else "match-notice"
@@ -797,6 +935,10 @@ def _method_results(index, ranked, citations, scores, *, method, edition, cohort
     preferred = _prefer_citations(guarded, citations) if citations else guarded
     active_decisions = {art: dec for art, dec in decisions.items() if art not in citations}
     groups, leaders = _cohort_groups(index, preferred, edition, keywords=keywords)
+    no_lexical_match = keywords and not groups and bool(citations)
+    if no_lexical_match:
+        direct_ranked = [item for item in preferred if item[0] in citations]
+        groups, leaders = _cohort_groups(index, direct_ranked, edition)
     if not groups:
         return "", ""
     first = groups[0][0][0]
@@ -817,7 +959,11 @@ def _method_results(index, ranked, citations, scores, *, method, edition, cohort
                       f"({_edition(first)}, {_plain_citation(first)}). Hãy đối chiếu văn bản gốc.")
     else:
         notice = ""
-    warning_tone = "info" if (direct or first_dec is not None) and threshold is not None and not low_confidence else "warning"
+    warning_tone = ("info" if (direct or first_dec is not None) and threshold is not None
+                    and not low_confidence and not no_lexical_match else "warning")
+    if no_lexical_match:
+        notice = (notice + " Không có từ khóa khớp trong phạm vi đã chọn. Điểm BM25 bằng 0. "
+                  "Căn cứ dưới đây được mở theo ưu tiên hiển thị.").strip()
     if direct:
         notice = (notice + " Mở Khoản liệt kê điều kiện xét và công nhận tốt nghiệp theo ưu tiên hiển thị.").strip()
     elif first_dec is not None:

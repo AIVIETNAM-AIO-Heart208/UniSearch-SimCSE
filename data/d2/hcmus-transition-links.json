@@ -1,0 +1,22 @@
+{
+  "source": "1856/KHTN-ĐT",
+  "signed_on": "2026-12-04",
+  "published_on": "2026-12-09",
+  "notice": "https://hcmus.edu.vn/huong-dan-ap-dung-quy-che-dao-tao-dai-hoc-nam-2026-doi-voi-sinh-vien-khoa-2025-ve-truoc/",
+  "pdf": "https://drive.google.com/file/d/1XI2qIGQPhnLhN0vZdxNhah2pWabruEry/view",
+  "pdf_sha256": "e960f03cca14c7a3c4477f0aed8140a9d8a22af4c63da7803a87a737a57dc92d",
+  "note": "Display-only navigation to the official guidance for earlier HCMUS cohorts. The designated 2021 articles and physical PDF pages follow the three-column guidance itself. This file is not an input to corpus preparation or scoring.",
+  "items": [
+    {"number": 1, "title": "Thời gian đào tạo", "articles": {"2": [7], "18": [5]}, "pages": [1, 2]},
+    {"number": 2, "title": "Số tín chỉ đăng ký tối đa", "articles": {"7": [2]}, "pages": [2, 2]},
+    {"number": 3, "title": "Số tín chỉ đăng ký tối thiểu", "articles": {"7": [2]}, "pages": [2, 2]},
+    {"number": 4, "title": "Đánh giá học phần", "articles": {"9": [1]}, "pages": [3, 3]},
+    {"number": 5, "title": "Điều kiện làm khóa luận, đồ án tốt nghiệp", "articles": {"10": [1]}, "pages": [3, 3]},
+    {"number": 6, "title": "Cảnh báo học tập", "articles": {"16": [1]}, "pages": [3, 4]},
+    {"number": 7, "title": "Buộc thôi học", "articles": {"16": [2]}, "pages": [4, 4]},
+    {"number": 8, "title": "Hội đồng đánh giá khóa luận, đồ án tốt nghiệp", "articles": {"10": [3]}, "pages": [4, 4]},
+    {"number": 9, "title": "Hoãn thi", "articles": {"12": [3]}, "pages": [5, 5]},
+    {"number": 10, "title": "Nghỉ tạm thời và bảo lưu", "articles": {"19": [1, 2]}, "pages": [5, 6]},
+    {"number": 11, "title": "Hạ bậc tốt nghiệp", "articles": {"18": [3]}, "pages": [6, 7]}
+  ]
+}
