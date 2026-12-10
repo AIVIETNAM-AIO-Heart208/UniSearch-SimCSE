@@ -137,6 +137,8 @@ Giao diện mới phải hiển thị đúng đoạn mà bộ truy hồi thực 
 
 Điều 13 Khoản 4 xuất hiện bên dưới Điều 12 trong ví dụ cũ vì hai Điều cùng chủ đề. Nó không phải Khoản của Điều 12. Hai loại nội dung này phải được tách rõ ràng.
 
+Lượt hoàn thiện sau `a4d7280` xác định Khoản đúng theo câu dẫn và hướng của căn cứ, đồng thời kiểm phần tiếp nối theo ranh giới trong nguồn. Thẻ ghi rõ phạm vi trích đoạn khi chưa xác minh được toàn văn Khoản. Phần giải thích giữ điểm Điều và cosine của các đoạn trong chỉ mục. [Phép kiểm ba nguồn](../experiments/application/results/retrieval-display.md#kiểm-chứng-tính-đúng-và-đầy-đủ-của-guarded-a2-10122026)
+
 ## 3. Chuẩn bị trước khi sửa
 
 ### 3.1. Lưu mốc so sánh
