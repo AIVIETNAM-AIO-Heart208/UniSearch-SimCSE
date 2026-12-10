@@ -89,6 +89,8 @@ _ASK_LIST_INTENT_RE = re.compile(
 # (e.g. "cần đặt [mượn micro]" vs "cần đạt [tín chỉ]").
 _ASK_INTENT_DIACRITIC_EXCLUDE_RE = re.compile(r"\bcần\s+(?:đặt|thoa)\b")
 _SENTENCE_YESNO_RE = re.compile(r"\bco (?:duoc|bi|phai|can) .{0,80} khong\b")
+_AVOIDANCE_PATTERN = r"(?:de|tranh) (?:(?:sinh vien|nguoi hoc) )?khong bi|dieu kien khong bi"
+_AVOIDANCE_RE = re.compile(rf"\b(?:{_AVOIDANCE_PATTERN})\b")
 
 # Disqualifying qualifiers: user asks procedure, authority, ranking, deadline,
 # fee, exception, reissuance, consequence, yes/no confirmation, avoidance phrasing,
@@ -106,7 +108,7 @@ _NON_LIST_QUALIFIER_RE = re.compile(
     r"|ngoai le|ngoai tru|tru truong hop|dac cach"
     r"|khoan [0-9]+|diem [a-z]\b"
     r"|khac nhau|so sanh|chi tiet|dinh nghia|la bao nhieu"
-    r"|(?:de|tranh) (?:(?:sinh vien|nguoi hoc) )?khong bi|dieu kien khong bi"
+    rf"|{_AVOIDANCE_PATTERN}"
     r"|co bat buoc"
     r")\b"
 )
@@ -118,9 +120,10 @@ _POS_VERB_SEQ = (
 )
 _NEGATED_POSITIVE_RE = re.compile(
     rf"\b(?:khong|chua)\s+(?:"
-    rf"du\s+dieu\s+kien(?:\s+(?:va\s+)?{_POS_VERB_SEQ}){{0,3}}"
+    rf"(?:co\s+)?du\s+dieu\s+kien(?:\s+(?:va\s+)?{_POS_VERB_SEQ}){{0,3}}"
     rf"|duoc(?:\s+(?:va\s+)?{_POS_VERB_SEQ}){{1,3}}"
     rf"|duoc\s+(?:tot nghiep|ra truong)"
+    rf"|(?:co\s+)?the\s+nop\s+ho\s+so"
     rf"|tot nghiep|ra truong"
     rf")(?:\s+(?:bang\s+)?(?:tot nghiep|ra truong))?\b"
 )
@@ -128,10 +131,10 @@ _POSITIVE_PREDICATE_RE = re.compile(
     r"\b("
     r"duoc xet|duoc cong nhan|duoc cap|duoc dang ky|duoc hoc|duoc hoan|duoc nghi"
     r"|duoc bao luu|duoc chuyen|duoc mien|duoc du thi|duoc tham gia|duoc khen thuong"
-    r"|duoc tiep nhan|duoc bao ve|duoc giao|duoc phep|duoc tinh"
-    r"|(?<!hang )(?<!loai )(?<!bang )tot nghiep|ra truong"
+    r"|duoc tiep nhan|duoc bao ve|duoc giao|duoc phep|duoc tinh|co the nop ho so"
     r")\b"
 )
+_GRADUATION_TOPIC_RE = re.compile(r"\b(?:(?<!hang )(?<!loai )(?<!bang )tot nghiep|ra truong)\b")
 _NEGATIVE_PREDICATE_RE = re.compile(
     r"\b("
     r"bi buoc|buoc thoi|cho thoi hoc|bi canh bao|canh bao hoc|bi loai|loai khoi|bi dinh chi|dinh chi"
@@ -164,6 +167,10 @@ _STATUTORY_LIST_LEAD_RE = re.compile(
     r"|bi\s+[^:.]{0,50}\s+(?:neu|khi|trong\s+cac)"
     r")[^:.]{0,70}(?:dieu kien|truong hop|yeu cau|tieu chuan)[^:.]{0,30}:"
     r"|(?:^|[.)]\s+)(?:cac\s+)?(?:dieu kien|tieu chuan)\s+(?:de|xet|duoc|cong nhan|cap)[^:.]{0,80}:"
+    # Conditional subject, then outcome before the colon: "người học có đủ ... sau đây có thể ...:".
+    r"|(?<!khong )(?<!chua )\b(?:co\s+du|dap\s+ung(?:\s+du)?|thoa(?:\s+man)?)"
+    r"\s+(?:(?:cac|nhung)\s+)?(?:dieu\s+kien|yeu\s+cau|tieu\s+chuan)"
+    r"\s+sau(?:\s+day)?\s*,?\s+(?:thi\s+)?(?P<outcome>(?:co\s+the|duoc|se|phai|khong|chua)\s+[^:.]{1,100}):"
     r")"
 )
 _NUMBERED_CLAUSE_START_RE = re.compile(r"^\s*\d+[.)]\s+")
@@ -213,26 +220,35 @@ def is_heading_only(chunk: dict) -> bool:
     return re.fullmatch(pattern, text, re.IGNORECASE) is not None
 
 
-def _text_polarity(folded: str) -> str:
-    if _MAIN_VERB_NEGATIVE_RE.search(folded):
-        return "negative"
-    if _MAIN_VERB_POSITIVE_RE.search(folded):
-        return "positive"
+def _text_polarity(folded: str, *, graduation_topic: bool = False) -> str:
     has_negated_pos = bool(_NEGATED_POSITIVE_RE.search(folded))
     residual = _NEGATED_POSITIVE_RE.sub(" ", folded) if has_negated_pos else folded
-    has_pos = bool(_POSITIVE_PREDICATE_RE.search(residual))
+    has_pos = bool(_POSITIVE_PREDICATE_RE.search(residual) or
+                   (graduation_topic and _GRADUATION_TOPIC_RE.search(residual)))
     has_neg = has_negated_pos or bool(_NEGATIVE_PREDICATE_RE.search(folded))
-    if has_pos and not has_neg:
+    if has_pos and has_neg:
+        return "mixed"
+    if has_pos:
         return "positive"
-    if has_neg and not has_pos:
+    if has_neg:
         return "negative"
-    return "neutral"
+    return "unknown"
+
+
+def _question_polarity(folded: str, *, graduation_topic: bool = False) -> str:
+    # Explicit question verbs distinguish the requested outcome from conditions in the question.
+    positive = bool(_MAIN_VERB_POSITIVE_RE.search(folded))
+    negative = bool(_MAIN_VERB_NEGATIVE_RE.search(folded))
+    polarity = _text_polarity(folded, graduation_topic=graduation_topic and not (positive or negative))
+    if (positive and negative) or polarity == "mixed":
+        return "mixed"
+    if positive or negative:
+        return "positive" if positive else "negative"
+    return "neutral" if polarity == "unknown" else polarity
 
 
 def query_list_intent(question: str, *, min_query_tokens: int = 4) -> str | None:
-    """Return desired polarity ('positive'|'negative'|'neutral') if query unambiguously
-    asks for a general condition/case enumeration; otherwise return None.
-    """
+    """Classify the direction of a condition-list query, or return None for other intents."""
     folded = fold_vi(question)
     tokens = folded.split()
     if len(tokens) < min_query_tokens:
@@ -247,7 +263,7 @@ def query_list_intent(question: str, *, min_query_tokens: int = 4) -> str | None
     # Require at least one content-bearing word beyond generic question scaffolding.
     if not focus_tokens(folded):
         return None
-    return _text_polarity(folded)
+    return _question_polarity(folded, graduation_topic=True)
 
 
 def focus_tokens(folded_text: str) -> set[str]:
@@ -285,8 +301,8 @@ def _statutory_list_polarity(text: str, *, min_enum_items: int = 2) -> str | Non
     boundary = -1
     for sep in re.finditer(r"[.?!;](?:\s+|$)", folded_punct[:match.start()]):
         boundary = sep.end()
-    lead_sentence = lead_folded[boundary:] if boundary != -1 else lead_folded
-    return _text_polarity(fold_vi(lead_sentence))
+    lead_sentence = match.group("outcome") or lead_folded[max(0, boundary):]
+    return _text_polarity(fold_vi(lead_sentence), graduation_topic=True)
 
 
 def is_secondary_clause(chunk: dict) -> bool:
@@ -311,7 +327,7 @@ def _chunk_scores(index, scores, *, weight: float | None, scale_degenerate: bool
 
 
 def _compatible_polarity(query_pol: str, clause_pol: str) -> bool:
-    return query_pol == "neutral" or clause_pol == "neutral" or query_pol == clause_pol
+    return clause_pol in {"positive", "negative"} and query_pol in {"neutral", clause_pol}
 
 
 def select_evidence(
@@ -341,6 +357,12 @@ def select_evidence(
     has_explicit_ref = bool(_EXPLICIT_REF_RE.search(q_folded))
     q_focus = focus_tokens(q_folded)
     q_intent = query_list_intent(question, min_query_tokens=config.min_query_tokens)
+    q_direction = q_intent or _question_polarity(q_folded)
+    require_direct = q_intent is not None or (
+        q_direction in {"positive", "negative"} and not _NON_LIST_QUALIFIER_RE.search(q_folded)
+    )
+    allow_heading = (not has_explicit_ref and q_direction != "mixed" and not _AVOIDANCE_RE.search(q_folded)
+                     and q_token_count >= max(3, config.min_query_tokens - 1))
     lexical_only = weight == 1
 
     updated: list[tuple[str, float, str]] = []
@@ -375,24 +397,42 @@ def select_evidence(
         working_i = orig_i
         rule = ""
         shared_used: tuple[str, ...] = ()
-        pol_used = "neutral"
+        pol_used = "unknown"
+        list_polarities = {}
+        if (orig_heading and allow_heading) or q_intent is not None:
+            list_polarities = {
+                i: _statutory_list_polarity(index.chunks[i]["text"], min_enum_items=config.min_enum_items)
+                for i in numbered
+            }
 
-        # Rule G1: Strictly heading-only chunk -> highest raw-scoring numbered clause in the same article.
-        if orig_heading and not has_explicit_ref and q_token_count >= max(3, config.min_query_tokens - 1):
+        # Rule G1: A heading may open a compatible clause. On list queries, G2 vets enumerations.
+        if orig_heading and allow_heading:
             g1_pool = []
             for i in numbered:
-                c_focus = focus_tokens(fold_vi(index.chunks[i]["text"]))
+                candidate = index.chunks[i]
+                folded = fold_vi(candidate["text"])
+                list_pol = list_polarities[i]
+                candidate_pol = list_pol or _text_polarity(folded, graduation_topic=q_intent is not None)
+                if list_pol is not None:
+                    if q_intent is not None or not _compatible_polarity(q_direction, list_pol):
+                        continue
+                elif q_intent is not None or q_direction != "neutral":
+                    if not _compatible_polarity(q_direction, candidate_pol):
+                        continue
+                    if require_direct and is_secondary_clause(candidate):
+                        continue
+                c_focus = focus_tokens(folded)
                 shared = sorted(q_focus & c_focus)
                 if lexical_only:
                     if lexical[i] > 0 and (not q_focus or len(shared) >= config.min_shared_terms):
-                        g1_pool.append((i, shared))
+                        g1_pool.append((i, shared, candidate_pol))
                 else:
                     if (dense[i] >= config.min_cos
                             and dense[i] >= dense[orig_i] - config.heading_cos_margin
                             and (lexical[i] > 0 or not q_focus or len(shared) >= config.min_shared_terms)):
-                        g1_pool.append((i, shared))
+                        g1_pool.append((i, shared, candidate_pol))
             if g1_pool:
-                best_i, best_shared = max(
+                best_i, best_shared, pol_used = max(
                     g1_pool,
                     key=lambda pair: (combined[pair[0]], float(dense[pair[0]]) if not lexical_only else 0.0, -pair[0]),
                 )
@@ -402,16 +442,15 @@ def select_evidence(
 
         # Rule G2: Secondary non-list clause on an unambiguous condition/case query ->
         # competitive statutory enumeration clause with compatible polarity & lexical grounding.
-        if q_intent is not None:
+        if q_intent in {"positive", "negative", "neutral"}:
             working = index.chunks[working_i]
-            if (_statutory_list_polarity(working["text"], min_enum_items=config.min_enum_items) is None
-                    and (orig_heading or is_secondary_clause(working))):
+            if orig_heading or (list_polarities.get(orig_i) is None and is_secondary_clause(orig)):
                 orig_focus_hits = q_focus & focus_tokens(fold_vi(working["text"]))
                 max_cos = max([float(dense[orig_i]), *(float(dense[i]) for i in numbered)])
                 g2_pool = []
                 for i in numbered:
                     cand_text = index.chunks[i]["text"]
-                    cand_pol = _statutory_list_polarity(cand_text, min_enum_items=config.min_enum_items)
+                    cand_pol = list_polarities[i]
                     if cand_pol is None or not _compatible_polarity(q_intent, cand_pol):
                         continue
                     if lexical[i] <= 0:
@@ -425,9 +464,7 @@ def select_evidence(
                     if not lexical_only:
                         if float(dense[i]) < config.min_cos or float(dense[i]) < max_cos - config.cos_margin:
                             continue
-                    # Prefer exact polarity match, then lexical focus overlap, then semantic & raw score.
-                    pol_bonus = 1 if (q_intent != "neutral" and cand_pol == q_intent) else 0
-                    key = (pol_bonus, len(shared), float(dense[i]) if not lexical_only else float(lexical[i]),
+                    key = (len(shared), float(dense[i]) if not lexical_only else float(lexical[i]),
                            combined[i], -i)
                     g2_pool.append((key, i, tuple(shared), cand_pol))
                 if g2_pool:
@@ -443,15 +480,15 @@ def select_evidence(
             if rule == "G1_heading_only":
                 badge = "Chọn Khoản nội dung"
                 reason = (
-                    "Đoạn truy xuất gốc chỉ chứa tiêu đề Điều; đã mở Khoản đánh số đạt điểm gốc cao nhất "
-                    "trong cùng Điều mà không thay đổi thứ hạng hay điểm Điều."
+                    "Đoạn truy xuất gốc chỉ chứa tiêu đề Điều; đã chọn Khoản đánh số có điểm gốc cao nhất "
+                    "trong các Khoản cùng Điều đáp ứng điều kiện chọn lọc. Điểm và thứ hạng Điều giữ nguyên."
                 )
             else:
                 badge = "Chọn Khoản điều kiện"
                 reason = (
                     "Câu hỏi tìm điều kiện/trường hợp chung còn đoạn truy xuất gốc là trích dẫn phụ hoặc tiêu đề; "
-                    "đã mở Khoản liệt kê điều kiện/trường hợp có cùng chiều ý nghĩa và đủ độ phủ từ khóa trong cùng Điều "
-                    "mà không thay đổi thứ hạng hay điểm Điều."
+                    "đã chọn Khoản liệt kê điều kiện/trường hợp có hướng phù hợp và đủ độ phủ từ khóa trong cùng Điều. "
+                    "Điểm và thứ hạng Điều giữ nguyên."
                 )
             decisions[article_id] = SelectionDecision(
                 article_id=article_id,

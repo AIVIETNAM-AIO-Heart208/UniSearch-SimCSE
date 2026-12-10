@@ -10,8 +10,10 @@ import numpy as np
 import pytest
 
 from apps.document_library import library_pdf_route, render_matches
+from apps.evidence_selection import select_evidence
 from simcse_lab.retrieval import library as library_module
 from simcse_lab.retrieval.library import Document, DocumentLibrary, LibraryError, document_chunks, read_document
+from simcse_lab.retrieval.search import RetrievalIndex
 
 
 class CountingEncoder:
@@ -68,6 +70,50 @@ def test_single_article_multiple_clauses_and_html(tmp_path):
     library.add(doc)
     result = query(library, doc.id)
     assert "Điều 8 · Khoản 2" in result and "&lt;5&gt;" in result
+
+
+@pytest.mark.parametrize("kind", ["pdf", "mixed-pdf", "txt"])
+def test_guarded_library_clause_keeps_continuation_and_source_coordinates(kind):
+    heading = "Điều 8. Xét chuyển ngành\n"
+    lead = "1. Sinh viên được xét chuyển ngành khi có đủ các điều kiện sau:\na) Đã học hai học kỳ.\n"
+    continuation = "b) Không bị đình chỉ học tập, trừ trường hợp đã hết thời hạn 06 tháng."
+    repeated_number = "1. Một Khoản in trùng số, có nội dung khác."
+    if kind == "txt":
+        text = heading + lead + " ".join(["Nội dung bổ sung."] * 80) + "\n" + continuation + "\n" + repeated_number
+        document_source = Document("fixture", "QuyChe.txt", ".txt", b"", (text,))
+        expected_location = "Dòng 2–5"
+    else:
+        later = continuation + "\n" + repeated_number
+        sections = (heading + lead, "", later) if kind == "mixed-pdf" else (heading + lead, later)
+        document_source = Document("fixture", "QuyChe.pdf", ".pdf", b"", sections)
+        expected_location = "Trang PDF 1" if kind == "mixed-pdf" else "Trang PDF 1–2"
+    encoder = CountingEncoder()
+    chunks = document_chunks(document_source, encoder.count_tokens)
+    index = RetrievalIndex(chunks, encoder, tokenize=str)
+    assert chunks[0]["clause"] is None and chunks[1]["clause"] == 1
+    assert continuation not in chunks[1]["text"]
+    count = len(chunks) - 2
+    scores = ([10., 8., *([1.] * count)], [.81, .79, *([.3] * count)])
+    article = chunks[0]["article_id"]
+    ranked, decisions = select_evidence(index, scores, [(article, 0.947, chunks[0]["chunk_id"])],
+                                        "Quy định xét chuyển ngành là gì?", weight=0.6, scale_degenerate=True)
+    assert ranked == [(article, 0.947, chunks[1]["chunk_id"])]
+    item = {"id": document_source.id, "name": document_source.name, "suffix": document_source.suffix,
+            "info": document_source.page_info}
+    html = render_matches(item, index, ranked, "/original.pdf", decisions=decisions, document=document_source)
+    primary = html.split('<div class="folio-body">', 1)[1].split('<div class="folio-drawers">', 1)[0]
+    assert repeated_number not in primary
+    assert expected_location in html
+    assert "Điểm Hybrid 0,947" in html and "0,81 / 0,79" in html
+    assert "Xem đoạn truy xuất ban đầu" in html and heading.strip() in html
+    if kind == "mixed-pdf":
+        assert continuation not in primary
+        assert "Chưa xác minh được toàn văn Khoản" in primary
+    else:
+        assert continuation in primary
+        assert "Chưa xác minh được toàn văn Khoản" not in primary
+    if kind != "txt":
+        assert "/original.pdf#page=1" in html
 
 
 @pytest.mark.parametrize("weight", [0, 0.6, 1])

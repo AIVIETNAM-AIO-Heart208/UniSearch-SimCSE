@@ -2,21 +2,27 @@
 
 from __future__ import annotations
 
+from hashlib import sha256
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
-from apps.app import _d1_result, answer, render_groups
+from apps.app import _d1_result, _edition_body, answer, render_groups
 from apps.document_library import render_matches
 from apps.evidence_selection import (
     DEFAULT_CONFIG,
     SelectionConfig,
     _chunk_scores,
+    _compatible_polarity,
     _statutory_list_polarity,
     is_heading_only,
     query_list_intent,
     select_evidence,
 )
+from simcse_lab.regulation_excerpts import load_article_sources
+from simcse_lab.retrieval.hcmus import prepare_corpus
 from simcse_lab.retrieval.search import RetrievalIndex
 
 
@@ -71,6 +77,153 @@ def _fake_index(chunks: list[dict]):
     for i, c in enumerate(chunks):
         groups.setdefault(c["article_id"], []).append(i)
     return SimpleNamespace(chunks=chunks, by_chunk={c["chunk_id"]: c for c in chunks}, groups=groups)
+
+
+def test_semantic_conditions_before_outcome_outweigh_signing_clause():
+    """The conditions are in the clause that lists them, regardless of the strongest chunk score."""
+    title = "Công nhận hoàn thành chương trình"
+    heading = _chunk("heading", 8, None, f"Điều 8. {title}", title=title)
+    conditions = _chunk(
+        "conditions", 8, 4,
+        "4. Theo kế hoạch của trường, người học có đủ các điều kiện sau đây có thể nộp hồ sơ "
+        "đề nghị xét hoàn thành chương trình:\n- Hoàn thành các học phần bắt buộc.\n- Hoàn thành nghĩa vụ học phí.",
+    )
+    signing = _chunk("signing", 8, 5,
+                     "5. Hiệu trưởng ký quyết định công nhận hoàn thành chương trình cho người học đủ điều kiện.")
+    index = _fake_index([heading, conditions, signing])
+    raw = [(heading["article_id"], 0.99, "heading")]
+    scores = ([12., 8., 10.], [.74, .76, .79])
+
+    ranked, decisions = select_evidence(
+        index, scores, raw, "Điều kiện xét hoàn thành chương trình là gì?", weight=0.6,
+    )
+    assert ranked == [(heading["article_id"], 0.99, "conditions")]
+    assert decisions[heading["article_id"]].rule == "G2_statutory_list"
+    assert _statutory_list_polarity(conditions["text"]) == "positive"
+    assert _statutory_list_polarity(
+        "3. Người học đáp ứng đủ các điều kiện sau đây, được xét chuyển chương trình: "
+        "a) Đủ tín chỉ b) Còn thời hạn."
+    ) == "positive"
+    assert _statutory_list_polarity(
+        "3. Người học đáp ứng các tiêu chuẩn sau đây thì không thể nộp hồ sơ muộn: "
+        "a) Đã hết hạn b) Đã thông báo."
+    ) == "negative"
+    assert _statutory_list_polarity(
+        "3. Để biết người học có đủ các điều kiện sau đây hay không: hỏi bộ phận phụ trách."
+    ) is None
+
+
+@pytest.mark.parametrize("direction", ["positive", "negative"])
+def test_semantic_heading_selection_filters_opposite_hcmus_condition_list(direction):
+    """Both clauses come from QĐ 1175, where admission and removal are separate lists."""
+    chunks = prepare_corpus(Path.cwd(), lambda text: len(text.split()), {"hcmus-qcdt-2021"})
+    article = "hcmus-qcdt-2021:dieu-22"
+    heading, allowed, removed = [row for row in chunks if row["article_id"] == article][:3]
+    assert [row["clause"] for row in (heading, allowed, removed)] == [None, 1, 2]
+    query, correct, opposite = (
+        ("Điều kiện để được học cùng lúc hai chương trình là gì?", allowed, removed)
+        if direction == "positive" else
+        ("Khi nào sinh viên bị loại khỏi danh sách học cùng lúc hai chương trình?", removed, allowed)
+    )
+    raw = [(article, 0.97, heading["chunk_id"])]
+    scores = ([13., 11., 8.], [.82, .80, .77])
+    ranked, decisions = select_evidence(_fake_index([heading, opposite, correct]), scores, raw, query, weight=0.6)
+    assert ranked == [(article, 0.97, correct["chunk_id"])]
+    assert decisions[article].original_chunk_id == heading["chunk_id"]
+
+    ranked, decisions = select_evidence(_fake_index([heading, opposite]), ([13., 11.], [.82, .80]),
+                                        raw, query, weight=0.6)
+    assert (ranked, decisions) == (raw, {})
+
+
+def test_semantic_polarity_distinguishes_neutral_query_mixed_and_unknown_leads():
+    unknown = "1. Căn cứ được ghi nhận trong các trường hợp sau: a) Đủ hồ sơ b) Đúng kỳ."
+    mixed = (
+        "1. Sinh viên được xét chuyển ngành hoặc bị loại trong các trường hợp sau: "
+        "a) Hoàn thành học phần b) Không đáp ứng thời hạn."
+    )
+    assert query_list_intent("Điều kiện xét chuyển ngành là gì?") == "neutral"
+    assert _statutory_list_polarity(unknown) == "unknown"
+    assert _statutory_list_polarity(mixed) == "mixed"
+    assert not _compatible_polarity("positive", "unknown")
+    assert not _compatible_polarity("negative", "mixed")
+    assert not _compatible_polarity("neutral", "unknown")
+    assert _compatible_polarity("neutral", "positive")
+    assert _compatible_polarity("neutral", "negative")
+    assert query_list_intent("Khi nào sinh viên được xét chuyển ngành hoặc bị loại?") == "mixed"
+
+    heading = _chunk("heading", 8, None, "Điều 8. Chuyển ngành", title="Chuyển ngành")
+    contrary = _chunk("mixed", 8, 1, mixed)
+    unclear = _chunk("unknown", 8, 2, unknown)
+    raw = [(heading["article_id"], 0.98, "heading")]
+    for q in ("Điều kiện để được xét chuyển ngành là gì?", "Điều kiện xét chuyển ngành là gì?"):
+        ranked, decisions = select_evidence(_fake_index([heading, contrary, unclear]),
+                                            ([12., 11., 9.], [.82, .81, .79]), raw, q, weight=0.6)
+        assert (ranked, decisions) == (raw, {})
+
+
+def test_semantic_signed_yes_no_heading_prefers_rule_to_administrative_decision():
+    title = "Thu hồi, hủy bỏ văn bằng"
+    heading = _chunk("heading", 8, None, f"Điều 8. {title}", title=title)
+    rule = _chunk("rule", 8, 1, "1. Văn bằng bị thu hồi trong các trường hợp sau đây:\n"
+                  "a) Có gian lận.\nb) Cấp sai thẩm quyền.")
+    authority = _chunk("authority", 8, 2, "2. Hiệu trưởng ra quyết định thu hồi văn bằng và gửi người bị thu hồi.")
+    index = _fake_index([heading, rule, authority])
+    raw = [(heading["article_id"], 0.99, "heading")]
+    scores = ([12., 8., 11.], [.78, .76, .77])
+    ranked, decisions = select_evidence(index, scores, raw, "Văn bằng có bị hủy bỏ không?", weight=0.6)
+    assert ranked == [(heading["article_id"], 0.99, "rule")]
+    assert decisions[heading["article_id"]].polarity == "negative"
+
+
+def test_hcmus_prioritized_clause_includes_full_verified_text_and_page_range():
+    # QĐ 1175 Art. 3 cl. 1 spans two PDF pages and several index windows.
+    corpus = prepare_corpus(Path.cwd(), lambda text: len(text.split()) * 2, {"hcmus-qcdt-2021"})
+    article = "hcmus-qcdt-2021:dieu-3"
+    siblings = [row for row in corpus if row["article_id"] == article]
+    chosen = next(row for row in siblings if row["clause"] == 1)
+    assert "Học phần tự chọn định hướng" not in chosen["text"]
+    sources = load_article_sources(Path.cwd(), {"hcmus-qcdt-2021"})
+    html = _edition_body(chosen, _fake_index(siblings), sources=sources, include_toc=False,
+                         selection_label="Đoạn ưu tiên trong cùng Điều")
+    assert "Học phần tự chọn định hướng" in html
+    assert "Trang PDF 2–3" in html
+    assert "#page=2" in html
+    assert "2. Đề cương chi tiết học phần" not in html
+
+    partial = _edition_body(chosen, _fake_index(siblings), include_toc=False,
+                            selection_label="Đoạn ưu tiên trong cùng Điều")
+    assert "Chưa xác minh được toàn văn Khoản" in partial
+
+
+def test_uit_prioritized_clause_shows_verified_continuation_or_marks_coverage():
+    title = "Xét chuyển ngành"
+    heading = f"Điều 8. {title}"
+    lead = "1. Sinh viên được xét chuyển ngành khi có đủ các điều kiện sau:\na) Đã học hai học kỳ."
+    tail = "b) Không bị đình chỉ học tập, trừ trường hợp đã hết thời hạn 06 tháng."
+    following = "2. Hội đồng có thẩm quyền xử lý hồ sơ."
+    context = "\n".join((heading, lead, tail, following))
+    article = sha256(context.encode()).hexdigest()
+    chunks = []
+    for cid, number, text in (("heading", None, heading), ("lead", 1, lead),
+                              ("tail", 1, tail), ("following", 2, following)):
+        start = context.index(text)
+        chunks.append(dict(_chunk(cid, 8, number, text, title=title), article_id=article,
+                           char_start=start, char_end=start + len(text)))
+    raw = [(article, 0.99, "heading")]
+    scores = ([12., 11., 1., 2.], [.83, .8, .66, .71])
+    index = _fake_index(chunks)
+    ranked, decisions = select_evidence(index, scores, raw, "Quy định xét chuyển ngành là gì?", weight=0.6)
+    assert ranked == [(article, 0.99, "lead")]
+    html, _ = _d1_result(index, ranked[0], 1, True, {}, scores, "Hybrid", decisions[article])
+    primary = html.split('<div class="folio-body">', 1)[1].split('<div class="folio-drawers">', 1)[0]
+    assert tail in primary and following not in primary
+    assert "Chưa xác minh được toàn văn Khoản" not in primary
+
+    partial, _ = _d1_result(_fake_index(chunks[:2]), ranked[0], 1, True, {}, scores, "Hybrid", decisions[article])
+    primary = partial.split('<div class="folio-body">', 1)[1].split('<div class="folio-drawers">', 1)[0]
+    assert lead in primary and tail not in primary
+    assert "Chưa xác minh được toàn văn Khoản" in primary
 
 
 def test_is_heading_only_preserves_substantive_unnumbered_chunks():
@@ -297,6 +450,7 @@ def test_renderers_distinguish_original_vs_guarded_a2_and_keep_conservative_warn
     assert "hcmus-qcdt-2026:dieu-16:0003" in primary
     assert "Cosine gốc / ưu tiên" in primary
     assert "Độ tin cậy thấp ở đoạn truy xuất gốc" in notice
+    assert "Đã chọn Khoản căn cứ" in notice
     assert '<details class="topic-panel" open>' not in primary
 
     # Opt-out flag preserves raw output verbatim

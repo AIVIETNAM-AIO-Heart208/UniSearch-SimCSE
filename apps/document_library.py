@@ -7,7 +7,7 @@ from pathlib import Path
 
 from simcse_lab.model.encoders import MAX_LENGTH
 from simcse_lab.regulation_excerpts import joined_window
-from simcse_lab.retrieval.library import LibraryError, read_document
+from simcse_lab.retrieval.library import LibraryError, document_clause_excerpts, read_document
 
 if __package__:
     from .evidence_selection import DEFAULT_CONFIG, select_evidence
@@ -34,17 +34,18 @@ _SVG_CHEVRON = (
 )
 
 
-def _location(chunk, pdf_url):
+def _location(chunk, pdf_url, last_page=None):
     if chunk["page"] is not None:
         page = chunk["page"]
         source = (f'<a href="{escape(pdf_url, quote=True)}#page={page}" target="_blank" '
                   f'rel="noopener noreferrer">Mở PDF ở trang {page}</a>')
-        return f"Trang PDF {page}", source
+        span = f"{page}–{last_page}" if last_page is not None and page != last_page else str(page)
+        return f"Trang PDF {span}", source
     first, last = chunk["line_start"], chunk["line_end"]
     return (f"Dòng {first}" if first == last else f"Dòng {first}–{last}"), ""
 
 
-def _context(chunk, index, item, pdf_url):
+def _context(chunk, index, item, pdf_url, *, prioritized=False):
     if "article_id" not in chunk:
         return ""
     siblings = [index.chunks[i] for i in index.groups[chunk["article_id"]]
@@ -72,8 +73,9 @@ def _context(chunk, index, item, pdf_url):
             f'<div class="extra-span"><span class="matched-span-tag is-muted">Phần liền trước trong cùng trang / đoạn</span>'
             f'<p class="library-excerpt{plain_cls}">{escape(before)}</p></div>'
         )
+    match_label = "Đoạn ưu tiên trong chỉ mục" if prioritized else "Đoạn khớp truy vấn"
     parts.append(
-        f'<div class="matched-span"><span class="matched-span-tag">Đoạn khớp truy vấn</span>'
+        f'<div class="matched-span"><span class="matched-span-tag">{match_label}</span>'
         f'<p class="library-excerpt{plain_cls}">{escape(matched)}</p></div>'
     )
     if after:
@@ -111,17 +113,19 @@ def _chunk_ref(chunk, location: str) -> str:
     return f"{ref} · {location}"
 
 
-def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str = "Hybrid"):
+def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str = "Hybrid", document=None):
     cards = []
     rails = []
     coverage = re.fullmatch(r"\d+/(\d+) trang có chữ", item.get("info", ""))
     doc_kind_label = "PDF cục bộ" if item.get("suffix") == ".pdf" else "TXT UTF-8"
     doc_info = item.get("info", "")
     doc_meta = f"{doc_kind_label} · {doc_info}" if doc_info else doc_kind_label
+    clauses = {}
+    if decisions and document is not None and document.id == item["id"] and document.suffix == item["suffix"]:
+        selected = [index.by_chunk[chunk_id] for article_id, _, chunk_id in ranked if article_id in decisions]
+        clauses = document_clause_excerpts(document, selected)
     for rank, (article_id, rank_score, chunk_id) in enumerate(ranked, 1):
         chunk = index.by_chunk[chunk_id]
-        location, source = _location(chunk, pdf_url)
-        ref = location
         heading = item["name"]
         label_only = _is_label_only(chunk, coverage)
         raw_dec = None if label_only else (decisions or {}).get(article_id)
@@ -131,11 +135,27 @@ def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str 
                                 and raw_dec.original_chunk_id in index.by_chunk) else None)
         label = ("Dòng định vị trong lớp chữ PDF" if label_only else
                  "Đoạn ưu tiên trong cùng Điều" if decision is not None else "Đoạn được tìm thấy")
+        chunk_location, source = _location(chunk, pdf_url)
+        location = chunk_location
+        excerpt = chunk["text"]
+        evidence_note = ""
+        if decision is not None:
+            clause = clauses.get(chunk_id)
+            if clause is not None:
+                excerpt = clause.text
+                if chunk["page"] is not None:
+                    location, source = _location(dict(chunk, page=clause.first), pdf_url, clause.last)
+                else:
+                    location, source = _location(dict(chunk, line_start=clause.first, line_end=clause.last), pdf_url)
+            else:
+                evidence_note = ('<p class="scope-guidance">Chưa xác minh được toàn văn Khoản từ phần tài liệu đọc được. '
+                                 'Chỉ hiển thị đoạn đã lập chỉ mục.</p>')
+        ref = location
         if chunk["article"] is not None and not label_only:
             ref = _chunk_ref(chunk, location)
             heading = chunk.get("title") or heading
         kind = "PDF" if chunk["page"] is not None else "TXT"
-        context_html = _context(chunk, index, item, pdf_url) if not label_only else ""
+        context_html = _context(chunk, index, item, pdf_url, prioritized=decision is not None) if not label_only else ""
         has_context = bool(context_html)
         reason_html = ""
         badge = ""
@@ -160,7 +180,7 @@ def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str 
                 f'<div class="metrics-grid">'
                 f'<div class="metric-tile"><span class="metric-label">Phương pháp</span>'
                 f'<span class="metric-val">{escape(method)}</span></div>'
-                f'<div class="metric-tile"><span class="metric-label">Điểm xếp hạng</span>'
+                f'<div class="metric-tile"><span class="metric-label">Điểm xếp hạng Điều</span>'
                 f'<span class="metric-val"><span class="rank-badge">Điểm {escape(method)} {score_str}</span></span></div>'
                 f'<div class="metric-tile"><span class="metric-label">Cosine gốc / ưu tiên</span>'
                 f'<span class="metric-val">{escape(f"{orig_cos_str} / {sel_cos_str}")}</span></div>'
@@ -168,7 +188,8 @@ def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str 
                 f'<p class="tech-meta-line"><strong>Chọn lọc căn cứ thận trọng (Guarded A2 · {escape(decision.rule)}):</strong> '
                 f'{escape(decision.reason)}{escape(shared_note)} '
                 f'Đoạn truy xuất gốc: {escape(orig_ref)} (cosine {orig_cos_str}); '
-                f'đoạn đang hiển thị: {escape(ref)} (cosine {sel_cos_str}).{bm25_note}</p>'
+                f'đoạn ưu tiên trong chỉ mục: {escape(_chunk_ref(chunk, chunk_location))} (cosine {sel_cos_str}).'
+                f'{bm25_note}</p>'
                 f'<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
                 f'<p class="library-excerpt">{escape(orig_chunk["text"])}</p></details>'
                 f'</div></details>'
@@ -199,7 +220,7 @@ def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str 
             f'<span class="status-dot" aria-hidden="true"></span>'
             f'<span class="passage-label" tabindex="-1">{label}</span></div></div>'
             f'<div class="folio-body"><div class="passage">'
-            f'<p class="library-excerpt{plain_cls}">{escape(chunk["text"])}</p></div></div>'
+            f'{evidence_note}<p class="library-excerpt{plain_cls}">{escape(excerpt)}</p></div></div>'
             f'{drawers}</div></details></section>'
         )
         submeta = f'<div class="rail-submeta">{"".join(sub_tags)}</div>' if sub_tags else ""
@@ -381,6 +402,13 @@ def document_library_panel(demo, library, weight):
             scores = next(index.score([query]))
             raw_ranked, _ = index.rank(scores, "hybrid", weight=weight, k=3, scale_degenerate_excerpt_scores=True)
             ranked, decisions = select_evidence(index, scores, raw_ranked, query, weight=weight, scale_degenerate=True)
+            document = None
+            if decisions:
+                try:
+                    document = read_document(library.original(doc_id), item["name"])
+                except (LibraryError, OSError):
+                    # A changed or unreadable source cannot support a full-clause display.
+                    pass
             pdf_url = f"./library-pdf/{item['id']}"
             method = "BM25" if weight == 1 else "SimCSE-VN" if weight == 0 else "Hybrid"
             format_note = ""
@@ -398,8 +426,8 @@ def document_library_panel(demo, library, weight):
                 top_dec = None if _is_label_only(top_chunk, coverage) else decisions.get(top_art)
                 if top_dec is not None:
                     selection_note += (
-                        '<p class="match-notice info-notice" role="status">Mở Khoản căn cứ trong cùng Điều theo chọn lọc '
-                        'thận trọng (Guarded A2); thứ hạng Điều và đoạn truy xuất gốc được giữ nguyên trong mục giải thích.</p>'
+                        '<p class="match-notice info-notice" role="status">Đã chọn Khoản căn cứ trong cùng Điều theo Guarded A2. '
+                        'Xem điểm và đoạn truy xuất gốc trong phần giải thích.</p>'
                     )
                 if weight != 1:
                     top_idx = next(i for i in index.groups[top_art] if index.chunks[i]["chunk_id"] == top_cid)
@@ -414,7 +442,7 @@ def document_library_panel(demo, library, weight):
                        f'<div class="result-tools"><span><strong>{len(ranked)} đoạn văn bản</strong> · {method}'
                        f'{(" · " + escape(item["info"])) if item.get("info") else ""}</span></div>')
             body = (f'{summary}{format_note}{selection_note}'
-                    f'{render_matches(item, index, ranked, pdf_url, decisions=decisions, method=method)}'
+                    f'{render_matches(item, index, ranked, pdf_url, decisions=decisions, method=method, document=document)}'
                     if ranked else notice("Chưa có kết quả trong tài liệu đã chọn. Hãy thử từ khóa khác."))
         except (LibraryError, OSError, ValueError, RuntimeError) as exc:
             body = notice(str(exc) if isinstance(exc, LibraryError) else "Không tra cứu được. Hãy thử lại.", tone="error")

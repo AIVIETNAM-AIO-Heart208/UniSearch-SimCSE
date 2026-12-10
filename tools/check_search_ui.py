@@ -269,10 +269,24 @@ def check_d1(page: Page, url: str, screenshots: Path | None) -> None:
     expect(cards).to_have_count(0)
     field.press("Enter")
     first = select_result(d1_box, 1, is_desktop)
-    expect(first.locator(".reference")).to_contain_text("Đào tạo từ xa trình độ đại học · Điều 19 · Khoản 2")
-    expect(first.get_by_text("Chọn Khoản nội dung", exact=False).first).to_be_visible()
+    # Semantic expectation from the pinned ViRHE4QA train.xlsx row 1273.
+    expect(first.locator(".reference")).to_contain_text("Đào tạo từ xa trình độ đại học · Điều 19 · Khoản 1")
+    expect(first.get_by_text("Chọn Khoản điều kiện", exact=False).first).to_be_visible()
+    passage_tx = first.locator(".folio-body .d1-text")
+    for condition in (
+        "không bị truy cứu trách nhiệm hình sự, không bị kỷ luật từ mức đình chỉ học tập",
+        "Hoàn thành nghĩa vụ học phí",
+        "Hoàn thành chương trình đào tạo theo quy định",
+    ):
+        expect(passage_tx).to_contain_text(condition)
+    expect(passage_tx).not_to_contain_text("Hiệu trưởng ký quyết định")
     detail_tx = reason(first, "Cosine của tiêu đề Điều truy xuất ban đầu (Điều 19): 0,74.")
-    expect(detail_tx).to_contain_text("Guarded A2 · G1_heading_only")
+    expect(detail_tx).to_contain_text("Guarded A2 · G2_statutory_list")
+    expect(detail_tx.locator(".rank-badge")).to_have_text("Điểm Hybrid 0,999")
+    original_tx = detail_tx.locator(".original-excerpt")
+    original_tx.locator(":scope > summary").press("Enter")
+    expect(original_tx).to_have_attribute("open", "")
+    expect(original_tx.locator(".d1-text")).to_contain_text("Điều 19. Điều kiện xét tốt nghiệp và công nhận tốt nghiệp")
     expect(first.locator(".d1-citation")).to_contain_text("Chưa đối chiếu được đúng trang PDF")
     expect(first.get_by_role("link", name=re.compile("Mở .*PDF UIT"))).to_have_count(0)
     picker.get_by_role("radio", name="Tra cứu chung", exact=True).check()

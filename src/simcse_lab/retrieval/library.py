@@ -169,19 +169,20 @@ def _is_section_heading(label: str) -> bool:
     return appendix is not None and appendix["title"][0].isupper()
 
 
-def document_chunks(document, count_tokens):
-    chunks = []
+def _document_segments(document: Document):
+    """Yield original body ranges and the structure carried across physical pages."""
     article_id = None
     article = None
     title = ""
     clause = None
+    clause_start = None
     for page, text in enumerate(document.sections, 1):
         lines = StringIO(text, newline="") if document.suffix == ".txt" else text.splitlines(keepends=True)
         line_starts = list(accumulate(map(len, lines), initial=0))
         segments = []
         for body_start, body_end in document.body_ranges(page - 1):
             # An excluded line splits excerpts while leaving the article and clause in force.
-            boundaries = [(body_start, article_id, article, title, clause)]
+            boundaries = [(body_start, article_id, article, title, clause, clause_start)]
             first = bisect_left(line_starts, body_start)
             last = bisect_left(line_starts, body_end)
             for line_index in range(first, last):
@@ -192,20 +193,28 @@ def document_chunks(document, count_tokens):
                     article_id = f"{document.id}:{page}:{start}"
                     article = f"{heading[1]}{heading[2].lower()}" if heading[2] else int(heading[1])
                     title = heading[3] or ""
-                    clause = None
+                    clause, clause_start = None, None
                 elif _is_section_heading(label) or _UNKNOWN_ARTICLE.fullmatch(label):
                     article_id, article, title, clause = None, None, "", None
+                    clause_start = None
                 elif article_id and (number := _CLAUSE.match(label)):
                     clause = int(number[1])
+                    clause_start = page, start
                 elif not article_id and not label:
                     start = end
                 else:
                     continue
-                boundaries.append((start, article_id, article, title, clause))
+                boundaries.append((start, article_id, article, title, clause, clause_start))
             ends = [boundary[0] for boundary in boundaries[1:]] + [body_end]
             segments.extend(zip(boundaries, ends))
 
-        for (start, group, number, heading, subnumber), end in segments:
+        yield page, text, line_starts, segments
+
+
+def document_chunks(document, count_tokens):
+    chunks = []
+    for page, text, line_starts, segments in _document_segments(document):
+        for (start, group, number, heading, subnumber, _), end in segments:
             try:
                 spans = chunk_spans(text, start, end, count_tokens, MAX_LENGTH, bounded=True)
                 for begin, stop in spans:
@@ -223,6 +232,48 @@ def document_chunks(document, count_tokens):
             except ValueError as exc:
                 raise LibraryError("Có một từ vượt giới hạn 256 token. Hãy chỉnh tài liệu rồi nhập lại.") from exc
     return chunks
+
+
+@dataclass(frozen=True)
+class ClauseExcerpt:
+    text: str
+    first: int
+    last: int
+
+
+def document_clause_excerpts(document: Document, chunks: list[dict]) -> dict[str, ClauseExcerpt]:
+    """Resolve complete clause occurrences against exact spans in the extracted source."""
+    if not chunks:
+        return {}
+    pdf = document.suffix == ".pdf"
+    parts = {}
+    anchors = {}
+    incomplete = set()
+    current_clause = None
+    for page, text, line_starts, segments in _document_segments(document):
+        readable = False
+        for (start, article_id, _, _, clause, clause_start), end in segments:
+            body = text[start:end].rstrip()
+            if not body.strip():
+                continue
+            readable = True
+            current_clause = clause_start
+            if clause_start is None:
+                continue
+            first = page if pdf else bisect_right(line_starts, start + len(body) - len(body.lstrip()))
+            last = page if pdf else bisect_right(line_starts, start + len(body) - 1)
+            parts.setdefault(clause_start, []).append(ClauseExcerpt(body.strip(), first, last))
+            for chunk in chunks:
+                left, right = chunk["char_start"], chunk["char_end"]
+                if ((chunk["page"] or 1) == page and chunk["article_id"] == article_id and chunk["clause"] == clause
+                        and start <= left < right <= end and text[left:right] == chunk["text"]):
+                    anchors[chunk["chunk_id"]] = clause_start
+        if pdf and not readable and current_clause is not None:
+            incomplete.add(current_clause)
+    return {
+        chunk_id: ClauseExcerpt("\n\n".join(part.text for part in parts[key]), parts[key][0].first, parts[key][-1].last)
+        for chunk_id, key in anchors.items() if key not in incomplete
+    }
 
 
 def _index_checksum(payload: str, vectors: np.ndarray) -> str:
