@@ -401,19 +401,23 @@ Values below the article-level minimum may be negative. A method with zero
 range contributes zero. At either endpoint we use the corresponding single
 method. Ties are broken by ascending article or chunk identifier.
 For HCMUS we group articles by topic within the selected cohort edition.
-A general search shows the newer edition first. Two editions can cover the same topic
-and still prescribe different rules. For general graduation eligibility queries,
+A general search covers both editions and displays the article that leads
+each topic in the selected method. Readers can open related articles for
+comparison. For general graduation eligibility queries,
 the HCMUS interface checks each edition for a unique numbered clause that
 introduces the eligibility list. If found, it promotes that article and
 selects the cited clause after scoring in both the main and BM25 tabs.
-The main tab opens the cited list directly. Other questions use the usual ranking.
+Both tabs can open the cited list directly. The explanation identifies the
+original ranked chunk and the cited clause. This presentation rule runs
+after the retrieval output used for evaluation.
 
 \textbf{Low-confidence warning.} Let $c^\star$ be the best chunk of the
 top-ranked article before topic grouping in the original evaluation.
-For ordinary ranked searches within a cohort or training mode, the demo uses the cosine
-of the first excerpt within that selection. If $\mathrm{sim}(q,c^\star)<\theta$, the results are still
-shown but are labelled as low confidence, and the student is advised to contact
-the academic affairs office. Per-query min--max normalisation discards
+For the demo, each tab uses the cosine of the first displayed excerpt
+in its own method and scope. A result below $\theta$ carries a warning.
+The first card normally stays collapsed below the threshold. A
+graduation citation can open directly while retaining that warning.
+Per-query min--max normalisation discards
 absolute score levels, and the two methods may rank different articles first.
 We therefore use the cosine for the warning.
 % Selected threshold and coverage rule: experiments/external_dataset/results/D1-dev-tuning/summary.json.

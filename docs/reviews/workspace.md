@@ -2,6 +2,8 @@ Viết cho: Huy và Minh, khi duyệt bản bàn giao Lab 03.
 
 # Checklist rà soát workspace
 
+Tài liệu ghi kết quả các đợt rà trước. Việc triển khai và nghiệm thu trước deadline theo [checklist Final](../UniSearch-SimCSE-Implementation-Checklist-Final.md).
+
 ## Kiểm tra ngày 01/12/2026
 
 **Phạm vi và bằng chứng ban đầu.** Codex rà workspace sạch trên `main` tại `b97dcae28da6cede8aaddc60d8daa19c364b8065`, gồm mã nguồn, lệnh thí nghiệm, dữ liệu và kết quả đã lưu, báo cáo, giao diện và hồ sơ bàn giao. Đối chiếu đề Lab, paper cục bộ, đặc tả và các kiểm thử hiện có. Các lỗi dưới đây được ghi nhận trước khi sửa.

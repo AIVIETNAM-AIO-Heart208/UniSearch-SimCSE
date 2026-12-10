@@ -2,6 +2,8 @@ Viết cho: Huy, Minh và AI Agent phụ trách sửa nhánh thư viện tài li
 
 # Checklist nghiệm thu tab Tài liệu của tôi
 
+Tài liệu ghi các phép nghiệm thu của nhánh thư viện ngày 04/12/2026. Công việc trước deadline theo [checklist Final](../UniSearch-SimCSE-Implementation-Checklist-Final.md).
+
 **Mốc chấm ngày 04/12/2026** là nhánh `feat/document-library` tại `95df6b85200ed05bb8f14a0ef733978dac2144f1`, so với `main` tại `5958a3a`. Phạm vi gồm nhập PDF/TXT, truy hồi trong một tài liệu, kiểm chứng trích dẫn, khôi phục chỉ mục và ảnh hưởng tới HCMUS/D1. Điểm thể hiện mức sẵn sàng đưa tính năng vào bản demo của nhóm. Điểm học phần do giảng viên chấm riêng.
 
 ## Bảng điểm

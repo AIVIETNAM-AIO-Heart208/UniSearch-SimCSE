@@ -34,7 +34,7 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 ## 1. Current Status
 
-**Nhóm 14** · **Deadline: 23:59 ngày 11/12/2026** · Cập nhật lần cuối: 2026-12-04 (Codex)
+**Nhóm 14** · **Deadline: 23:59 ngày 11/12/2026** · Cập nhật lần cuối: 2026-12-10 (Antigravity)
 
 **Repo GitHub:** <https://github.com/AIVIETNAM-AIO-Heart208/UniSearch-SimCSE>. Minh tạo ngày 23/11.
 
@@ -42,6 +42,8 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 **Đã hoàn thành**
 
+- [x] **Audit độc lập cuối cùng Folio Split v3 và chốt giới hạn trước deadline (10/12, Antigravity, D-43):** rà soát độc lập toàn bộ mã nguồn, diff, 273 chunk HCMUS, 955 chunk D1 và Chrome thực tế; sửa đủ 10 nhóm lỗi (bổ sung cache chỉ mục NPZ kiểm checksum trong `<library-path>/.index-cache` giúp khởi động ấm HCMUS `0,03 s` / D1 `0,07 s` và timeout D1 lạnh `360 s` kèm thông báo sau `5 s`; sửa biểu tượng Dark Mode, quickbar đọc trọn Khoản, kiểm tra đầu vào trước tra cứu, khóa thu gọn folio desktop, tab `320 px`, chống chồng header WCAG 1.4.12 ở `1080–1440 px`, sửa script phát lại ngoại tuyến, hoàn thiện UI Thư viện tài liệu và chi tiết Prototype v3). Đạt **917/917 test** (`pytest tests -q -rs`), khớp 100% 2.448 hạng Điều trong `replay_retrieval_display`, đạt `tools/check_search_ui.py --d1` cả 5 kích thước và kiểm Chrome chuyên sâu. Chốt trạng thái **`READY WITH DOCUMENTED LIMITATIONS`** sau khi Huy quyết định bỏ kiểm thử 3–5 sinh viên do sát deadline (`D-43`). [Bằng chứng audit cuối](../../experiments/application/results/retrieval-display.md#audit-độc-lập-cuối-cùng-sau-folio-split-v3-10122026)
+- [x] **Triển khai Folio Split v3 trên Gradio 5.49.1 (10/12, Antigravity, D-42):** áp dụng thiết kế Folio Split v3 đã được Huy phê duyệt cho cả HCMUS, UIT (ViRHE4QA) và Thư viện tài liệu (hai vùng `>= 1080 px` với cột trái `356 px`, một cột `< 1080 px`, Archival Stone / Neutral Obsidian / Academic Navy, font sans-serif thống nhất, nút Sáng/Tối mặc định theo hệ thống, mục lục Khoản gọn 2 cột + chuyển nhanh tại chỗ, đồng bộ `outputs/demo-venv`). Bảo toàn 0 sai khác truy hồi thô và benchmark; đo tương phản WCAG trên cả hai theme. [Bằng chứng kỹ thuật](../../experiments/application/results/retrieval-display.md#triển-khai-folio-split-v3-trên-gradio-5491-10122026)
 - [x] Rà soát nhánh thư viện tài liệu `95df6b8` ngày 04/12. [Điểm, bằng chứng và checklist nghiệm thu](../reviews/checklist-document-library.md)
 - [x] Nghiệm thu các mục A–D của thư viện và chạy kiểm hồi quy HCMUS/D1 trên bản sửa. [Kết quả](../reviews/checklist-document-library.md#kiểm-lại-bản-sửa-ad)
 - [x] Nghiệm thu E–F trên TXT và PDF, kiểm lại QĐ 1175 và nâng chỉ mục thư viện lên v5. [Kết quả](../reviews/checklist-document-library.md#kiểm-lại-bản-sửa-ef)
@@ -113,10 +115,10 @@ Kết quả lấy từ tài liệu bên ngoài **không phải** kết quả c�
 
 **Việc ưu tiên tiếp theo**
 
-1. Minh quay video chính thức từ [tư liệu đã chuẩn bị](../README.md#báo-cáo-và-video).
-2. Khi có bản ghi, Codex kiểm video và đóng gói theo [checklist Phase 4](../PLAN.md#phase-4--hoàn-thiện-và-nộp-bài).
+1. Rà lại diff đã nghiệm thu (`READY WITH DOCUMENTED LIMITATIONS` trong [checklist triển khai chính thức](../UniSearch-SimCSE-Implementation-Checklist-Final.md)), commit khi Huy phê duyệt, sau đó dùng bản này để quay video trình diễn.
+2. Khi có bản ghi video của Minh, kiểm video và đóng gói `[Group14].zip` theo [checklist Phase 4](../PLAN.md#phase-4--hoàn-thiện-và-nộp-bài).
 
-Nếu chọn đưa tab thư viện vào bản demo, đối chiếu phiên bản mã, báo cáo, gói nộp và video với [kết quả nghiệm thu của nhánh](../reviews/checklist-document-library.md#kiểm-lại-f-và-h-sau-rà-soát).
+Bản hiển thị trên checkout bổ sung mục lục Khoản, nguồn theo đoạn, trạng thái tìm kiếm theo từng lần gửi và so sánh A/B cho ưu tiên tốt nghiệp. [Kết quả kỹ thuật và giới hạn](../../experiments/application/results/retrieval-display.md)
 
 Bản hiện tại tiếp tục phục vụ. Phép thử trên bộ mở đã chỉ ra một trường hợp cả ba cách tìm đồng ý về chủ đề sai. Việc xét thay phiên bản cần bằng chứng trên bộ xác nhận độc lập đã khóa nhãn. [Quy trình xác nhận](../../experiments/application/clause-scope-comparison.md#dữ-liệu-phát-triển-và-nhãn-giữ-kín)
 
@@ -430,7 +432,9 @@ runs/<method>.jsonl  {qid, ranked: [[article_id, score, best_chunk_id], ...], to
                # Chọn best_chunk_id và top1_dense_cos theo quy tắc trích đoạn ở §5.2.
 ```
 
-CLI truy hồi nhận corpus, split và danh sách phương pháp. Endpoint Gradio `/search` nhận câu hỏi và khóa (hoặc Tra cứu chung), trả về HTML của tab tra cứu, HTML của tab BM25 và thông báo trạng thái. [Lệnh truy hồi](../../experiments/external_dataset/README.md) · [Giao diện](../../apps/README.md). Khi nạp D1, endpoint `/search_d1` nhận câu hỏi và hệ đào tạo (hoặc Tra cứu chung) và trả HTML chứa trích đoạn, ngữ cảnh và căn cứ văn bản của ViRHE4QA. Manifest E1 lưu đường dẫn và SHA-256 của câu hỏi để [E2](../../experiments/application/README.md#e2-trên-d1-test) và E3 đọc trực tiếp từng lượt chạy.
+CLI truy hồi nhận corpus, split và danh sách phương pháp. Endpoint Gradio `/search` nhận câu hỏi và khóa (hoặc Tra cứu chung), trả về HTML của tab tra cứu, HTML của tab BM25 và thông báo trạng thái. Khi nạp D1, `/search_d1` nhận câu hỏi và hệ đào tạo (hoặc Tra cứu chung), trả HTML chứa trích đoạn, ngữ cảnh và nguồn UIT. Trình duyệt gửi yêu cầu độc lập cho từng nguồn qua callback Gradio hiện có. Nó chỉ công bố dữ liệu và trạng thái của lần gửi còn hiệu lực. Thư viện trao đổi thêm định danh tài liệu và lần gửi trong callback nội bộ. [Lệnh truy hồi](../../experiments/external_dataset/README.md) · [Giao diện](../../apps/README.md)
+
+Manifest E1 lưu đường dẫn và SHA-256 của câu hỏi để [E2](../../experiments/application/README.md#e2-trên-d1-test) và E3 đọc trực tiếp từng lượt chạy.
 
 Tab Tài liệu của tôi chọn trích đoạn từ một tệp đã nhập. Khi một kênh Hybrid có cùng điểm cực đại ở mọi Điều, tab dùng khoảng điểm từng đoạn của kênh đó để chọn trích đoạn. Với nhiều Điều, thứ hạng vẫn dùng điểm tính theo Điều. Dải dòng TXT đếm theo LF, CRLF hoặc CR và giữ offset trên văn bản gốc. Tiêu đề phụ lục có tên bắt đầu bằng chữ hoa sau số hoặc ký hiệu kết thúc phạm vi của Điều/Khoản trước. Với PDF, vị trí ở lề phải khớp đúng dòng số trang trong văn bản trích xuất. Dòng chứa số cùng giá trị trong phần thân vẫn được giữ. Nếu bỏ một dòng giữa hai phần nội dung, mỗi trích đoạn giữ dải offset liên tục trong văn bản gốc. Liên kết mở trang vật lý của PDF nguồn. [Cách tra cứu](../../apps/README.md#tài-liệu-của-tôi)
 
@@ -771,8 +775,11 @@ Các mốc dưới đây là hạn kế hoạch. Nhóm đặt mục tiêu nộp 
 | D-36 | Chọn khóa HCMUS hoặc hệ UIT trước khi hỏi. Cho phép chọn Tra cứu chung. Tên văn bản của tác giả là căn cứ lọc theo hệ UIT. [Cách dùng](../../apps/README.md) | Chốt 27/11 theo yêu cầu của Huy |
 | D-37 | Với câu hỏi chung về điều kiện tốt nghiệp HCMUS, ưu tiên Điều chứa danh sách điều kiện xác định duy nhất trong từng văn bản và mở khoản đó trực tiếp. Các câu hỏi chuyên biệt và trường hợp thiếu căn cứ dùng cách tra thông thường. | 27/11, bổ sung D-36 theo yêu cầu của Huy |
 | D-38 | Cho mở lời giải thích trên từng đoạn của hai nguồn. Kết quả thông thường hiển thị cosine của đoạn, làm tròn hai chữ số. Kết quả trực tiếp theo D-37 nêu khoản và lý do chọn bản quy chế. | 27/11, bổ sung D-06 và D-37 theo yêu cầu của Huy |
-| D-39 | Hiện phương pháp và điểm xếp hạng thật bên cạnh số hạng ở HCMUS và UIT. Với khoản tốt nghiệp ưu tiên theo khóa, hiện **Chọn theo khóa**. Chế độ tra cứu chung ghi căn cứ chọn theo điều kiện tốt nghiệp. | 27/11, bổ sung D-38 theo yêu cầu của Huy |
+| D-39 | Hiện phương pháp và điểm xếp hạng thật bên cạnh số hạng ở HCMUS và UIT. Với khoản tốt nghiệp ưu tiên theo khóa, hiện **Chọn theo khóa**. Chế độ tra cứu chung ghi căn cứ chọn theo điều kiện tốt nghiệp. | 27/11, bổ sung D-38. Vị trí và điều kiện hiện nhãn được thay bởi D-41 |
 | D-40 | Với kết quả UIT chỉ khớp tiêu đề, ghi rõ đối tượng được chấm và mở đoạn nguồn nếu thẻ đầu tự mở. Ghi rõ hai liên kết bản lưu PDF và cách tìm lại dòng trong bảng tính của tác giả. | 27/11, Codex bổ sung cách đọc theo D-35 và D-38 sau [lượt rà soát](../reviews/workspace.md#kiểm-tra-ngày-27112026) |
+| D-41 | Dùng checklist Final làm tài liệu triển khai trước deadline. Thẻ một cột lấy Điều dẫn đầu theo phạm vi và phương pháp, đặt điểm trong phần giải thích, đặt mục lục Khoản trước Điều cùng chủ đề. Giữ luật tốt nghiệp của D-37 vì thử tắt làm mất đường tới căn cứ ở cả hai phương pháp. | 09/12, theo chỉ đạo của Huy và [đối chiếu A/B](../../experiments/application/results/retrieval-display.md#ưu-tiên-tốt-nghiệp). Phần bố cục một cột và không thêm nút chuyển theme bị thay bởi D-42; giữ nguyên nguyên tắc truy hồi và luật ưu tiên A |
+| D-42 | Phê duyệt và triển khai thiết kế **Folio Split v3** trên Gradio 5.49.1 cho cả HCMUS, UIT và Thư viện tài liệu: bố cục hai vùng Master–Detail từ `1080 CSS px` (cột trái `356 px`, một cột dưới `1080 px`), bảng màu Archival Stone (Sáng) / Neutral Obsidian (Tối) / Academic Navy, font sans-serif thống nhất không CDN, nút Sáng/Tối ở Header mặc định theo hệ thống và ghi nhớ lựa chọn, mục lục Khoản 2 cột gọn chuyển đọc tại chỗ. Bảo toàn tuyệt đối backbone, corpus, trọng số, ngưỡng, luật tốt nghiệp A và benchmark. | Chốt 10/12 theo phê duyệt của Huy. [Bằng chứng nghiệm thu](../../experiments/application/results/retrieval-display.md#triển-khai-folio-split-v3-trên-gradio-5491-10122026) |
+| D-43 | Bỏ yêu cầu kiểm thử người dùng với 3–5 sinh viên trước deadline và ghi nhận trung thực giới hạn chưa kiểm thử người dùng thật. Bổ sung cache chỉ mục NPZ cục bộ có kiểm checksum SHA-256 trong `<library-path>/.index-cache` cho HCMUS và D1 (cùng timeout `360 s` và thông báo khởi tạo lạnh sau `5 s` cho D1) để tránh timeout nạp lạnh CPU và tăng tốc khởi động trình diễn mà không thay đổi vector hay điểm truy hồi. Chốt trạng thái bàn giao `READY WITH DOCUMENTED LIMITATIONS` sau lượt audit độc lập cuối cùng. | Chốt 10/12 theo quyết định của Huy. [Bằng chứng audit cuối](../../experiments/application/results/retrieval-display.md#audit-độc-lập-cuối-cùng-sau-folio-split-v3-10122026) |
 
 **Giới hạn dữ liệu.** Ý nghĩa của cột `label` trong D1 vẫn chưa được xác minh. Các phép chấm dùng đoạn nguồn chuẩn đi kèm từng câu hỏi. [Mô tả bộ dữ liệu](#61-datasets)
 

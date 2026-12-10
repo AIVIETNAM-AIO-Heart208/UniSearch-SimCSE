@@ -19,33 +19,33 @@ Readers choose an admission cohort for HCMUS or a training mode for UIT before s
 HCMUS ranks topics in the cohort edition. For earlier covered cohorts it also
 shows the newer provision on the same topic for comparison. A general search covers both editions. % apps/app.py (group_results); data/d2/article_map.tsv
 Each entry identifies the article and numbered clause when available.
-The HCMUS and ViRHE4QA tabs show the retrieval method and article score beside the rank.
-For grouped HCMUS results, the card identifies the article that set its rank
-when another edition is shown first. A graduation result promoted by the
-cohort rule carries a selection label.
-% Rank labels and source checks: experiments/application/results/demo-selection/rank-scores.json.
-Readers can expand an explanation to see the cosine similarity between their
-question and the matched text. When the top UIT result matches only an article
-heading and opens automatically, the card identifies the heading as the scored
-text and opens its source passage for reading. A graduation clause opened directly
-explains how the selected cohort and the list of eligibility conditions led to it.
-% Browser evidence: experiments/application/results/demo-selection/result-reasons.json.
-The excerpt includes a link to the decision and its issue date. Students can check cohort applicability above the results. The newer regulation is indexed
-from a ChatGPT transcription of the scan that the team corrected.
-On three development phrasings of a graduation eligibility question, tested
-across two admission cohorts, the first card opened the applicable clause in
+The main card of a topic identifies the article that determines its position.
+Each excerpt includes its source, and the HCMUS card provides a separate
+list of the numbered clauses in that article. Readers can select a clause
+and return to the retrieved excerpt without running another search. Related
+articles appear separately. The decision link includes a PDF page when
+verified. The newer regulation is indexed from a ChatGPT transcription of
+the scan that the team corrected. The score explanation shows the method,
+ranking score and cosine of the retrieved text. A heading match is labelled
+as such and readers can consult the text below it.
+
+In a historical test of three graduation eligibility phrasings across two
+admission cohorts, the first card opened the applicable clause in
 six of six trials, up from zero. Responses to the original sixteen development
 questions were byte-identical across versions.
 % Development captures: experiments/application/results/graduation-excerpts/before.json and after.json.
 A subsequent interface revision preserved both HCMUS result lists and the
 status message for all 26 development submissions checked.
 % Paired response hashes and configuration: experiments/application/results/ui-review/workspace-2026-11-27.json.
+In the display comparison, both tabs opened the cited eligibility clause
+for all six historical submissions with the rule enabled. With the rule
+disabled, the article list still gave access to the clause for four of
+six submissions in Hybrid and three of six in BM25. We retained the rule.
+% Technical replay: experiments/application/results/retrieval-display.md.
 The BM25 tab displays topics with lexical evidence for the same question
-and asks for different keywords when all article scores are zero. For ordinary
-ranked searches, a low cosine for the top-ranked excerpt keeps the topics
-collapsed in the main tab and prompts the student to check the source or
-contact the academic office. When the graduation rule identifies the
-applicable clause, the main tab opens it directly.
+and asks for different keywords when all article scores are zero. Each
+tab shows its own cosine warning. A promoted graduation citation can
+open directly, with a label and an explanation of the original result.
 A ten-query interface check preserved the main tab's citations and removed
 the keyword results for an unmatched string. % experiments/application/results/ui-review/search-behavior.json
 
@@ -60,8 +60,10 @@ rule and the display of excerpts and amendment notices.
 The local interface also provides a document library. A reader imports a
 PDF with a text layer or a UTF-8 TXT file, previews the text, and builds
 an index for that document. Hybrid retrieval searches the selected
-document and links each PDF excerpt to its source page. TXT results cite
-line ranges. During PDF indexing, the extractor excludes standalone page
+document and links each PDF excerpt to its physical source page. TXT results cite
+line ranges. Readers can open additional context for overlapping windows
+with matching text and offsets. The PDF view reports text-layer coverage.
+During PDF indexing, the extractor excludes standalone page
 numbers whose positions match a page margin and preserves the offsets of
 the remaining source text. The library keeps the original file so the
 reader can rebuild an obsolete or damaged index. If the response to an

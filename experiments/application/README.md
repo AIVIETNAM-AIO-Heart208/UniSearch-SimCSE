@@ -2,7 +2,18 @@
 
 Nhóm so sánh BM25, SimCSE-VN và Hybrid trên cùng câu hỏi, với cấu hình chốt ở D1-dev. Các phép đo gồm xếp hạng Điều, chủ đề và Khoản trên D2, cảnh báo, và [độ trễ truy hồi trên CPU](results/E4/cpu-latency.md). Các ví dụ E5 bên dưới giúp kiểm tra lỗi trên văn bản nguồn.
 
-Lượt [đối chiếu giao diện trước và sau](results/ui-review/search-behavior.json) lưu các căn cứ hiển thị cho từng câu hỏi. [Checklist trải nghiệm sinh viên](../../docs/reviews/workspace.md#trải-nghiệm-sinh-viên-và-tài-liệu) mô tả các trường hợp phải sửa hoặc còn giới hạn.
+Lượt [đối chiếu giao diện trước và sau](results/ui-review/search-behavior.json) lưu các căn cứ hiển thị của bản lịch sử. Việc triển khai trước deadline theo [checklist Final](../../docs/UniSearch-SimCSE-Implementation-Checklist-Final.md).
+
+## Kiểm hiển thị trước deadline
+
+Dùng môi trường demo và checkpoint cục bộ. Mốc `d167964` chạy lệnh `compare_clause_scope` bên dưới với đích `baseline-pilot`. Trên bản đã cập nhật hiển thị, chạy lại với đích `after-pilot`, rồi dùng hai bản chụp để đối chiếu. Các tệp đã công bố vẫn là kết quả của cấu hình và giao diện ghi trong manifest của chúng.
+
+```powershell
+python -X utf8 -m experiments.application.compare_clause_scope --output outputs/development/pre-deadline-display/after-pilot
+python -X utf8 -m experiments.application.replay_retrieval_display --output outputs/development/pre-deadline-display/replay.json
+```
+
+Kết quả gồm đối chiếu điểm và mã đoạn trước lớp hiển thị, ca Điều đúng nhưng Khoản chưa đúng trên run D2 đã ghim, và phép thử bật/tắt ưu tiên tốt nghiệp trên cùng giao diện. [Kết quả và giới hạn kiểm](results/retrieval-display.md)
 
 ## E2 trên D1-test
 
@@ -76,6 +87,8 @@ Chỉ tính “thấy ngay” khi câu có đáp án và sinh viên đọc đư�
 $env:PYTHONPATH = 'src'
 & $d1Python -m experiments.application.compare_edition_display --output outputs/development/edition-display-replay
 ```
+
+Lệnh so phiên bản lịch sử đọc renderer đã ghim ở `2db2021` từ Git và đối chiếu SHA-256 trước khi phát lại. Chạy trong checkout có lịch sử đó để giữ nguyên HTML đối chứng khi app hiện tại đã thay giao diện.
 
 Lệnh cần corpus HCMUS và dùng điểm truy hồi đã lưu trong repo. Thư mục mới sẽ có `summary.json` và hai bản HTML cho mỗi câu trong `html/`. [Kết quả và các câu thay đổi](results/edition-display-pilot/comparison.md)
 

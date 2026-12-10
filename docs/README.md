@@ -1,8 +1,9 @@
 # Tài liệu đồ án
 
-- [Checklist theo yêu cầu Lab 03 và phân công Huy – Minh](PLAN.md)
+- [Checklist triển khai chính thức trước deadline](UniSearch-SimCSE-Implementation-Checklist-Final.md)
+- [Phân công Huy – Minh theo yêu cầu Lab 03](PLAN.md)
 - [Tổng quan ứng dụng](application/README.md) và [thiết kế chi tiết](application/PROJECT.md)
-- [Checklist rà soát workspace và phép kiểm](reviews/workspace.md)
+- [Lịch sử rà soát workspace và phép kiểm](reviews/workspace.md)
 
 ## Báo cáo và video
 

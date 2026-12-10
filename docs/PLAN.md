@@ -62,6 +62,8 @@
 
 *Mục 4 · Huy phụ trách báo cáo, Minh quay video. Codex thực hiện các phép kiểm và đóng gói.*
 
+Tiến độ và điều kiện nghiệm thu phần triển khai trước deadline theo [checklist chính thức](UniSearch-SimCSE-Implementation-Checklist-Final.md). Các dòng dưới đây ghi phân công và mốc đã thực hiện.
+
 - [x] **Codex, theo yêu cầu của Huy** — Thêm [tab tra cứu ViRHE4QA](../apps/README.md#tra-cứu-virhe4qa) vào demo cục bộ. HCMUS là nguồn mặc định. Đã thêm bộ chọn khóa HCMUS và hệ UIT trước khi hỏi. Đã thêm [căn cứ văn bản cho toàn bộ D1](../data/README.md#nguồn-văn-bản-d1).
 - [x] **Codex** — Chọn khoản điều kiện tốt nghiệp theo khóa trong demo HCMUS và [so sánh trên bộ phát triển](../experiments/application/README.md#kiểm-tra-khoản-điều-kiện-tốt-nghiệp).
 - [x] **Codex** — Hiển thị [lý do chọn đoạn trích](../apps/README.md#trích-đoạn-trên-giao-diện) và kiểm hai tab trên Chrome.
