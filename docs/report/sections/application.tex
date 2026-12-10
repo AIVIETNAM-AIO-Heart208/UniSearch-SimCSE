@@ -77,12 +77,25 @@ for all six historical submissions with the rule enabled. With the rule
 disabled, the article list still gave access to the clause for four of
 six submissions in Hybrid and three of six in BM25. We retained the rule.
 % Technical replay: experiments/application/results/retrieval-display.md.
-The BM25 tab displays topics with lexical evidence for the same question
-and asks for different keywords when all article scores are zero. Each
-tab shows its own cosine warning. A promoted graduation citation can
-open directly, with a label and an explanation of the original result.
+The BM25 tab displays topics with lexical evidence for the same question.
+If every in-scope lexical score is zero, a verified graduation citation
+may still open. It identifies the lack of lexical evidence and retains
+the original score. Each tab shows its own cosine warning.
 A ten-query interface check preserved the main tab's citations and removed
 the keyword results for an unmatched string. % experiments/application/results/ui-review/search-behavior.json
+
+The HCMUS reading pane follows explicit references to verified clauses
+and points in the same regulation. It may show complementary procedural
+steps or prerequisites from the source, while keeping the retrieved
+passage and its score available. Questions about how a dossier is
+processed can also open those steps. If the excerpts omit dossier
+requirements or dates, the pane directs readers to the university notice
+for the relevant round. The signed amendment's grading table has its
+own citation. Determining which rules apply to earlier cohorts can
+require reading the linked transition guidance outside the index.
+This audit uses development questions and retains the published
+retrieval evaluation.
+% experiments/application/results/semantic-display-audit.md
 
 We reused PyVi for word segmentation, the released Vietnamese encoder
 through Transformers, \texttt{rank-bm25} for lexical scoring and Gradio

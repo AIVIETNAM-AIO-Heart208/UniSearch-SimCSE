@@ -10,7 +10,9 @@
 > Đã kiểm chéo và đưa ví dụ của [E5 D1-test](../../experiments/application/results/E5/d1-test.md) và [E5 D2-test](../../experiments/application/results/E5/d2-test.md) vào báo cáo. [Bộ D2 công khai dùng trong bài nộp](../../data/d2/README.md#bộ-d2-công-khai) đã tải được ẩn danh. Xem [trạng thái và việc tiếp theo](PROJECT.md#1-current-status).
 > Demo cục bộ mở HCMUS theo bố cục **Folio Split v3** (hai vùng trên desktop từ `1080 px`, một cột trên màn hình hẹp, chuyển Sáng/Tối theo hệ thống, lưu cache chỉ mục kiểm checksum cục bộ cho HCMUS và D1), áp dụng chọn lọc căn cứ thận trọng trong cùng Điều **Guarded A2** (`D-44`) sau xếp hạng gốc mà giữ nguyên thứ hạng/điểm Điều cùng ưu tiên tốt nghiệp theo khóa, và có [chế độ tra cứu ViRHE4QA](../../apps/README.md#tra-cứu-virhe4qa) khi có corpus D1 cùng tab **Tài liệu của tôi**. Đã hoàn tất Independent Final Release Audit ngày 10/12 ở trạng thái `READY WITH DOCUMENTED LIMITATIONS` (`D-43`/`D-44`, đã đồng bộ báo cáo IEEE 12 trang). [Trạng thái triển khai trước deadline](../UniSearch-SimCSE-Implementation-Checklist-Final.md) · [Hướng dẫn đọc kết quả](../../apps/README.md#trích-đoạn-trên-giao-diện)
 > Lượt rà ngày 01/12 và lượt nghiệm thu thư viện PDF/TXT ngày 04/12 đã được hợp nhất vào `main` cùng bản **Folio Split v3** (10/12). Hồ sơ chờ video `outputs/submission/Ho-so-cho-video.zip` gồm PDF báo cáo, mã nguồn và corpus. Minh dùng kịch bản đã đồng bộ với Folio Split v3 và Guarded A2 để quay bản chính thức. [Kết quả rà soát trước đó](../reviews/workspace.md#kiểm-tra-ngày-01122026) · [Nghiệm thu thư viện](../reviews/checklist-document-library.md#kiểm-lại-f-và-h-sau-rà-soát) · [Kịch bản quay](../README.md#kịch-bản-quay-bản-phát-hành)
+
 > Bản hoàn thiện Guarded A2 dùng để quay mở Điều 19 Khoản 1 cho câu hỏi điều kiện tốt nghiệp ở UIT Từ xa và hiển thị đủ Khoản khi xác minh được nguồn. Đối chiếu phiên bản quay với `source/BASE_COMMIT.txt` trong hồ sơ chờ video. [Kiểm chứng tính đúng và đầy đủ](../../experiments/application/results/retrieval-display.md#kiểm-chứng-tính-đúng-và-đầy-đủ-của-guarded-a2-10122026)
+> [Kiểm chứng nội dung K24](../../experiments/application/results/semantic-display-audit.md) đối chiếu các đoạn hiển thị với văn bản đã ký và hướng dẫn chuyển tiếp. CV 1856 là nguồn tham chiếu ngoài chỉ mục. Liên kết nguồn và cách mở căn cứ nằm trong [hướng dẫn đọc](../../apps/README.md#trích-đoạn-trên-giao-diện).
 
 ## Thành viên
 
@@ -37,7 +39,7 @@ Sinh viên hỏi bằng lời thường, còn quy chế viết bằng thuật ng
 - **Truy hồi lai (hybrid):** BM25 cho khớp từ khóa, kết hợp SimCSE cho khớp ngữ nghĩa và câu hỏi diễn đạt khác văn bản.
 - **Chunking theo cấu trúc văn bản:** chia theo Điều/Khoản, giữ metadata văn bản và phiên bản để trích dẫn chính xác.
 - **Cảnh báo độ tin cậy thấp:** chọn ngưỡng trên D1-dev, sau đó đánh giá trên D1-test và D2. Trên D2, ngưỡng đánh dấu 71/106 câu tin cậy, gồm 3/20 câu ngoài phạm vi. [Biểu đồ D1-test](../../experiments/external_dataset/results/E3/d1-test-risk-coverage.png) · [Biểu đồ D2-test](../../experiments/application/results/D2/risk-coverage.png)
-- **Không dùng LLM sinh câu trả lời:** ứng dụng chỉ hiển thị đoạn văn bản có trong corpus kèm nguồn.
+- Ứng dụng hiển thị trích đoạn kèm nguồn. Phần đọc có thể chứa thêm Khoản và Điểm khớp với văn bản được xác minh hoặc bảng nguồn bổ sung có xuất xứ riêng.
 
 Phần tái hiện bài báo dùng mã nguồn chính thức [princeton-nlp/SimCSE](https://github.com/princeton-nlp/SimCSE) tại commit `235f89e0244b23673b69fbbc4a1cd9868c5a5c24`.
 

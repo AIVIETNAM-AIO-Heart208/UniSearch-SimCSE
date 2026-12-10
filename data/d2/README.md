@@ -33,7 +33,12 @@ Chỉ các Điều của quy chế được đưa vào corpus. File 2026 có kè
 
 Số hiệu, ngày ban hành, phạm vi áp dụng, tình trạng thay thế, nguồn và mã kiểm tra SHA-256 của từng văn bản nằm trong [documents.yaml](documents.yaml).
 
-QĐ 91/QĐ-KHTN ngày 18/01/2023 sửa bảng xếp loại ở điểm b khoản 2 Điều 15 của bản 2021. Corpus lưu nguyên bản 2021. Với câu hỏi về xếp loại học tập hoặc tốt nghiệp, cần đối chiếu bản sửa đổi trước khi gán nhãn. [Danh mục văn bản của Trường](https://ttpc.hcmus.edu.vn/he-thong-van-ban-quan-ly-noi-bo/)
+## Nguồn bổ sung dùng trong giao diện
+
+- [Bảng hiển thị theo QĐ 91](hcmus-amendment-display.json) ghi riêng các dải điểm đã đối chiếu với PDF ký ngày 18/01/2023. Tiêu đề và danh mục của Trường chỉ điểm b Khoản 2 Điều 15, còn câu dẫn ở Điều 1 của bản ký in Điều 5. Giao diện giữ bảng gốc 2021 với nhãn lịch sử và dẫn bản ký để người đọc kiểm hai trang của bảng sửa đổi. [Danh mục văn bản của Trường](https://ttpc.hcmus.edu.vn/he-thong-van-ban-quan-ly-noi-bo/)
+- [Dẫn chiếu Công văn 1856](hcmus-transition-links.json) ghi vị trí và liên kết hướng dẫn của Trường cho K2025 trở về trước. Ứng dụng dẫn mục và trang đã kiểm chứng. Công văn tiếp tục là nguồn tham chiếu ngoài chỉ mục. Đối với K24, cần đọc cột áp dụng trong công văn cùng điều khoản gốc để xác định điều kiện đang áp dụng. [Thông báo công bố ngày 09/12/2026](https://hcmus.edu.vn/huong-dan-ap-dung-quy-che-dao-tao-dai-hoc-nam-2026-doi-voi-sinh-vien-khoa-2025-ve-truoc/)
+
+Hai tệp này phục vụ phần đọc. Chuẩn bị corpus và đánh giá D2 tiếp tục dùng các nguồn đóng băng. [Kiểm chứng nguồn và hiển thị](../../experiments/application/results/semantic-display-audit.md)
 
 ## Đối ứng 2021 ↔ 2026
 
