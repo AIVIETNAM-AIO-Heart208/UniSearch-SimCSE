@@ -462,7 +462,7 @@
             if (scope) {
                 returnToPrimaryExcerpt(scope, "label");
                 const primaryLabel = scope.querySelector(":scope > .reading-toolbar .passage-label")?.dataset.primaryLabel;
-                announce(primaryLabel === "Đoạn ưu tiên theo điều kiện tốt nghiệp"
+                announce(primaryLabel?.startsWith("Đoạn ưu tiên")
                     ? "Đã quay về đoạn ưu tiên." : "Đã quay về đoạn được tìm thấy.");
             }
         }

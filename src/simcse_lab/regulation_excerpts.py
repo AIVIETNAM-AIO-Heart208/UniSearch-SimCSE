@@ -297,6 +297,19 @@ def render_context(text: str, chunk: dict) -> str:
     return _render(_blocks(text, chunk))
 
 
+def excerpt_span(chunk: dict, source: ArticleSource | None) -> tuple[int, int] | None:
+    """Return the verified source character span actually rendered by render_excerpt."""
+    verified = source_window(chunk, source) if source is not None else None
+    if verified is None:
+        return None
+    _, left, right = verified
+    text, start, end = source.text[left:right], chunk["char_start"] - left, chunk["char_end"] - left
+    blocks = [block for block in _blocks(text, chunk) if block.start < end and start < block.end]
+    if not blocks:
+        return chunk["char_start"], chunk["char_end"]
+    return left + blocks[0].start, left + blocks[-1].end
+
+
 def render_excerpt(chunk: dict, siblings: list[dict], *, expand: bool = False,
                    source: ArticleSource | None = None) -> str:
     """Render the selected window, completing a paragraph, formula or table it touches."""

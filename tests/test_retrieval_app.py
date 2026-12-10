@@ -688,9 +688,11 @@ def test_folio_split_markup_has_unique_ids_valid_aria_and_clause_sources():
     assert '<details class="scope"><summary>Áp dụng theo khóa tuyển sinh <svg class="inline-ico chevron-ico"' in ranked
 
 
-def test_verified_index_cache_preserves_exact_vectors_and_invalidates_on_tamper(tmp_path):
+def test_verified_index_cache_preserves_exact_vectors_and_invalidates_on_tamper(tmp_path, monkeypatch):
+    import zipfile
     import numpy as np
-    from apps.app import _cached_retrieval_index
+    from apps import app as app_mod
+    from apps.app import _cache_checksum, _cached_retrieval_index
 
     class CountingFixtureEncoder(FixtureEncoder):
         device = "cpu"
@@ -714,6 +716,7 @@ def test_verified_index_cache_preserves_exact_vectors_and_invalidates_on_tamper(
     assert not hit1 and encoder.calls == 1
     cache_files = list(cache_dir.glob("fixture-*.npz"))
     assert len(cache_files) == 1
+    cache_path = cache_files[0]
 
     second, hit2 = _cached_retrieval_index(
         chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
@@ -727,25 +730,156 @@ def test_verified_index_cache_preserves_exact_vectors_and_invalidates_on_tamper(
 
     # Corrupt cached vectors without updating checksum -> automatic verified rebuild
     calls_before = encoder.calls
-    with np.load(cache_files[0], allow_pickle=False) as saved:
+    with np.load(cache_path, allow_pickle=False) as saved:
         tampered = {k: saved[k] for k in saved.files}
     tampered["vectors"] = tampered["vectors"] + 1.0
-    np.savez(cache_files[0], **tampered)
+    np.savez(cache_path, **tampered)
     rebuilt, hit3 = _cached_retrieval_index(
         chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
     )
     assert not hit3 and encoder.calls == calls_before + 1
     assert np.array_equal(first.vectors, rebuilt.vectors)
 
+    # Truncated / corrupt ZIP raising zipfile.BadZipFile -> automatic recovery & rebuild
+    raw_bytes = cache_path.read_bytes()
+    cache_path.write_bytes(raw_bytes[: max(12, len(raw_bytes) // 3)])
+    with pytest.raises(zipfile.BadZipFile):
+        np.load(cache_path, allow_pickle=False)
+    recovered_zip, hit_zip = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+    )
+    assert not hit_zip and encoder.calls == calls_before + 2
+    assert np.array_equal(first.vectors, recovered_zip.vectors)
+
+    # Empty 0-byte file and non-ZIP garbage -> automatic recovery
+    for corrupt_bytes in (b"", b"not-a-zip-archive"):
+        cache_path.write_bytes(corrupt_bytes)
+        rec, hit_corrupt = _cached_retrieval_index(
+            chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+        )
+        assert not hit_corrupt and np.array_equal(first.vectors, rec.vectors)
+
+    # Valid ZIP / valid checksum with non-dict JSON metadata -> automatic recovery without AttributeError
+    bad_meta = "[]"
+    np.savez(cache_path, payload=bad_meta, vectors=first.vectors,
+             checksum=_cache_checksum(bad_meta, first.vectors))
+    rec_meta, hit_meta = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+    )
+    assert not hit_meta and np.array_equal(first.vectors, rec_meta.vectors)
+
+    # Valid ZIP missing required keys -> automatic recovery
+    np.savez(cache_path, only_one=np.array([1, 2]))
+    rec_keys, hit_keys = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+    )
+    assert not hit_keys and np.array_equal(first.vectors, rec_keys.vectors)
+
     # Snapshot change -> cache miss & rebuild
+    calls_snap = encoder.calls
     _, hit4 = _cached_retrieval_index(
         chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot={"config.json": "changed"},
         batch_size=16, tokenize=str
     )
-    assert not hit4 and encoder.calls == calls_before + 2
+    assert not hit4 and encoder.calls == calls_snap + 1
+
+    # Transformers package version change -> cache miss & rebuild
+    real_pkg_ver = app_mod._safe_pkg_version
+    monkeypatch.setattr(app_mod, "_safe_pkg_version",
+                        lambda pkg: "9.9.9-test" if pkg == "transformers" else real_pkg_ver(pkg))
+    _, hit_tf = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+    )
+    assert not hit_tf and encoder.calls == calls_snap + 2
+    monkeypatch.setattr(app_mod, "_safe_pkg_version", real_pkg_ver)
+
+    # Encoder / preprocessing logic fingerprint change -> cache miss & rebuild
+    real_fp = app_mod._encoder_fingerprint
+    monkeypatch.setattr(app_mod, "_encoder_fingerprint",
+                        lambda enc, tok=None: {**real_fp(enc, tok), "preprocess_module_sha256": "deadbeef"})
+    _, hit_fp = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+    )
+    assert not hit_fp and encoder.calls == calls_snap + 3
+    monkeypatch.setattr(app_mod, "_encoder_fingerprint", real_fp)
 
     # Non-dict snapshot (e.g. monkeypatched unit tests) -> bypass cache cleanly
     _, hit5 = _cached_retrieval_index(
         chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=None, batch_size=16, tokenize=str
     )
-    assert not hit5 and encoder.calls == calls_before + 3
+    assert not hit5 and encoder.calls == calls_snap + 4
+
+
+def test_weight_one_bm25_tabs_have_distinct_html_ids_and_valid_aria():
+    import re
+    from simcse_lab.regulation_excerpts import load_article_sources
+
+    root = Path(__file__).resolve().parents[1]
+    corpus = prepare_corpus(root, lambda text: len(text.split()), {"hcmus-qcdt-2021"})
+    index = RetrievalIndex(corpus, FixtureEncoder(), tokenize=str)
+    sources = load_article_sources(root, {"hcmus-qcdt-2021"})
+    primary, lexical, _ = answer(index, "hoãn thi điểm I", weight=1, threshold=0.62,
+                                 edition="hcmus-qcdt-2021", cohort="K24", sources=sources)
+    assert primary and lexical
+    combined = primary + "\n" + lexical
+    ids = re.findall(r'\bid="([^"]+)"', combined)
+    assert ids and len(ids) == len(set(ids)), f"Duplicate IDs with weight=1: {ids}"
+    controls = re.findall(r'\baria-controls="([^"]+)"', combined)
+    assert controls and set(controls).issubset(set(ids))
+    assert 'id="toc-primary-bm25-r1"' in primary and 'id="toc-bm25-r1"' in lexical
+
+
+def test_pdf_page_coordinates_reflect_expanded_excerpt_across_page_break():
+    from apps.app import _edition_body
+    from simcse_lab.regulation_excerpts import ArticleSource, excerpt_span
+
+    page1 = "Điều 9. Kiểm tra học phần\n1. Phần đầu của đoạn văn nằm ở trang một\n"
+    page2 = "\f2\ntiếp nối cùng đoạn văn sang trang hai.\n2. Khoản tiếp theo."
+    full = page1 + page2
+    c_start = full.index("1. Phần đầu")
+    c_end = full.index("trang một") + len("trang một")
+    chunk = {
+        "chunk_id": "hcmus-qcdt-2021:dieu-9:0001", "doc_id": "hcmus-qcdt-2021",
+        "article_id": "hcmus-qcdt-2021:dieu-9", "article": 9, "article_title": "Kiểm tra học phần",
+        "clause": 1, "clause_id": "hcmus-qcdt-2021:dieu-9:khoan-1",
+        "text": full[c_start:c_end], "char_start": c_start, "char_end": c_end,
+        "title": "Quy chế đào tạo trình độ đại học", "so_hieu": "1175/QĐ-KHTN",
+        "ngay_ban_hanh": "2021-09-24", "nguyen_van": True,
+        "source_url": "https://example.org/qcdt.pdf",
+    }
+    clause1_end = full.index("2. Khoản")
+    source = ArticleSource(
+        full,
+        {None: (0, c_start, None), chunk["clause_id"]: (c_start, clause1_end, 1),
+         "hcmus-qcdt-2021:dieu-9:khoan-2": (clause1_end, len(full), 2)},
+        (0, full.index("\f") + 1),
+        "hcmus-qcdt-2021",
+    )
+    assert source.pages(c_start, c_end) == (1, 1)
+    span = excerpt_span(chunk, source)
+    assert span is not None and source.pages(*span) == (1, 2)
+    html = _edition_body(chunk, None, sources={chunk["article_id"]: source}, include_toc=False)
+    assert "tiếp nối cùng đoạn văn sang trang hai." in html
+    assert "Trang PDF 1–2" in html
+
+
+def test_d1_result_strips_leading_colon_from_article_title():
+    from apps.app import _d1_result, _heading_only
+
+    chunk = {
+        "chunk_id": "a" * 64 + ":0000", "doc_id": "virhe4qa",
+        "article_id": "a" * 64, "article": 9,
+        "article_title": ": Xét tốt nghiệp và cấp bằng",
+        "clause": None, "clause_id": None,
+        "text": "Điều 9: Xét tốt nghiệp và cấp bằng",
+        "char_start": 0, "char_end": 34,
+    }
+    index = RetrievalIndex([chunk], FixtureEncoder(), tokenize=str)
+    scores = next(index.score(["xét tốt nghiệp"]))
+    assert _heading_only(chunk)
+    card_html, rail_html = _d1_result(
+        index, (chunk["article_id"], 1.0, chunk["chunk_id"]), 1, True, {}, scores, "Hybrid"
+    )
+    assert ">Xét tốt nghiệp và cấp bằng<" in card_html
+    assert ">Xét tốt nghiệp và cấp bằng<" in rail_html
+    assert ">: Xét tốt nghiệp" not in card_html

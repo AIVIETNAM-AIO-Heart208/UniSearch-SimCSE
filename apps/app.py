@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import inspect
 import json
 import re
 import time
 import unicodedata
+import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from hashlib import sha256
@@ -17,10 +20,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
-from simcse_lab.model.encoders import SimCSEEncoder, verify_snapshot
-from simcse_lab.regulation_excerpts import load_article_sources, render_context, render_excerpt, source_window
+from simcse_lab.model.encoders import MAX_LENGTH, MODEL_ID, REVISION, SimCSEEncoder, verify_snapshot
+from simcse_lab.regulation_excerpts import (
+    excerpt_span, load_article_sources, render_context, render_excerpt, source_window,
+)
+from simcse_lab.retrieval import preprocess as retrieval_preprocess
 from simcse_lab.retrieval.ingest import article_chunks
 from simcse_lab.retrieval.search import RetrievalIndex
+
+if __package__:
+    from .evidence_selection import SelectionDecision, select_evidence
+else:
+    from evidence_selection import SelectionDecision, select_evidence
 
 D1_ARCHIVE = "https://github.com/DoPhamPhucTinh/R2GQA/blob/0653933b6f28b8a05bb822997aed734f7590670e/ViRHE4QA.zip"
 
@@ -371,7 +382,8 @@ def _article_context(chunk, source, selected, *, prioritized=False, retrieved_cl
 
 
 def _edition_body(chunk: dict, index, *, expand_excerpt: bool = False, sources=None, related=False,
-                  include_toc: bool = True, retrieved_chunk=None, toc_id: str = "") -> str:
+                  include_toc: bool = True, retrieved_chunk=None, toc_id: str = "",
+                  selection_label: str = "") -> str:
     siblings = [index.chunks[i] for i in index.groups[chunk["article_id"]]] if index is not None else []
     source = (sources or {}).get(chunk["article_id"])
     selected = source_window(chunk, source) if source is not None else None
@@ -381,19 +393,25 @@ def _edition_body(chunk: dict, index, *, expand_excerpt: bool = False, sources=N
     if not excerpt:
         excerpt = ("<p class=\"heading-note-inline\">Khớp tiêu đề Điều.</p>" if chunk["clause"] is None else
                    f'<p class="source-layout">{escape(chunk["text"])}</p>')
+    is_preferred = bool(selection_label) or expand_excerpt
     label = "Nội dung đọc thêm" if related else (
-        "Đoạn ưu tiên theo điều kiện tốt nghiệp" if expand_excerpt else "Đoạn được tìm thấy")
-    return_label = "Về đoạn ưu tiên" if expand_excerpt else "Về đoạn được tìm thấy"
-    pages = source.pages(chunk["char_start"], chunk["char_end"]) if selected is not None else None
+        escape(selection_label) if selection_label else (
+            "Đoạn ưu tiên theo điều kiện tốt nghiệp" if expand_excerpt else "Đoạn được tìm thấy"))
+    return_label = "Về đoạn ưu tiên" if is_preferred else "Về đoạn được tìm thấy"
+    page_span = None
+    if selected is not None:
+        page_span = ((chunk["char_start"], chunk["char_end"]) if heading_only
+                     else (excerpt_span(chunk, source) or (chunk["char_start"], chunk["char_end"])))
+    pages = source.pages(*page_span) if page_span is not None else None
     retrieved_clause = None
-    if include_toc and expand_excerpt and retrieved_chunk is not None and source is not None:
+    if include_toc and is_preferred and retrieved_chunk is not None and source is not None:
         retrieved_window = source_window(retrieved_chunk, source)
         if retrieved_window is not None:
             retrieved_clause = retrieved_window[0]
     toc_btn = quickbar = toc_drawer = clause_panels = ""
     if include_toc:
         toc_btn, quickbar, toc_drawer, clause_panels = _article_context(
-            chunk, source, selected, prioritized=expand_excerpt,
+            chunk, source, selected, prioritized=is_preferred,
             retrieved_clause=retrieved_clause, toc_id=toc_id,
         )
     citation_html = _source_line(chunk, pages)
@@ -434,26 +452,41 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
                   keyword_matches: bool = False, full_excerpts=(), scores=None, cohort: str | None = None,
                   rank_leaders=None, rank_method: str = "", sources=None, raw_rank=None,
                   warning: str = "", prioritized=(), warning_tone: str = "warning",
-                  below_threshold: bool = False) -> str:
+                  below_threshold: bool = False, id_prefix: str = "",
+                  selection_decisions: dict[str, SelectionDecision] | None = None) -> str:
     cards = []
     rail_items = []
     editions = {}
-    method_slug = "bm25" if keyword_matches else (re.sub(r"[^a-z0-9]+", "", rank_method.lower()) or "primary")
+    method_slug = id_prefix or ("bm25" if keyword_matches else (re.sub(r"[^a-z0-9]+", "", rank_method.lower()) or "primary"))
     for number, chunks in enumerate(groups, 1):
         primary, _ = chunks[0]
         editions.setdefault(primary["doc_id"], primary)
         badge = badge_text = reason = ""
         direct = primary["chunk_id"] in full_excerpts
+        raw_dec = None if (direct or index is None) else (selection_decisions or {}).get(primary["article_id"])
+        decision = (raw_dec if (raw_dec is not None
+                                and raw_dec.selected_chunk_id == primary["chunk_id"]
+                                and raw_dec.original_chunk_id != primary["chunk_id"]
+                                and raw_dec.original_chunk_id in index.by_chunk) else None)
+        selection_label = "Đoạn ưu tiên trong cùng Điều" if decision is not None else ""
         retrieved_chunk = None
         if rank_leaders is not None:
             leader, rank_score = rank_leaders[primary["topic_id"]]
             raw_position, original_id = (raw_rank or {}).get(leader["article_id"], (number, leader["chunk_id"]))
             original = index.by_chunk[original_id]
-            retrieved_chunk = original if direct and original_id != primary["chunk_id"] else None
+            dec_orig = index.by_chunk[decision.original_chunk_id] if decision is not None else None
+            if direct and original_id != primary["chunk_id"]:
+                retrieved_chunk = original
+            elif dec_orig is not None:
+                retrieved_chunk = dec_orig
             if primary["chunk_id"] in prioritized:
                 badge_text = "Chọn theo khóa" if cohort and cohort != ALL else "Chọn theo điều kiện tốt nghiệp"
                 badge = _rank_badge(badge_text)
-            orig_cos = _display_score(_chunk_cosine(index, scores, original), 2) if scores is not None else "—"
+            elif decision is not None:
+                badge_text = decision.badge
+                badge = _rank_badge(badge_text)
+            cos_source = dec_orig if dec_orig is not None else original
+            orig_cos = _display_score(_chunk_cosine(index, scores, cos_source), 2) if scores is not None else "—"
             pri_cos = (_display_score(_chunk_cosine(index, scores, primary), 2)
                        if (scores is not None and retrieved_chunk is not None) else "")
             cos_tile_label = "Cosine gốc / ưu tiên" if pri_cos else "Cosine đoạn khớp"
@@ -487,22 +520,69 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
                 if retrieved_chunk is not None:
                     technical += ('<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
                                   f'{_edition_body(original, index, sources=sources, include_toc=False)}</details>')
+            elif decision is not None and dec_orig is not None:
+                shared_note = (f" Từ khóa trọng tâm trùng khớp: {', '.join(decision.shared_terms)}."
+                               if decision.shared_terms else "")
+                technical += (
+                    f'<p class="tech-meta-line"><strong>Chọn lọc căn cứ thận trọng (Guarded A2 · {escape(decision.rule)}):</strong> '
+                    f'{escape(decision.reason)}{escape(shared_note)} '
+                    f'Đoạn gốc theo {escape(rank_method)}: {_citation(dec_orig)} của {escape(_edition(dec_orig))} '
+                    f'<code>{escape(dec_orig["chunk_id"])}</code> '
+                    f'(cosine {_display_score(decision.original_cosine, 2)}); '
+                    f'đoạn đang hiển thị: {_citation(primary)} của {escape(_edition(primary))} '
+                    f'<code>{escape(primary["chunk_id"])}</code> '
+                    f'(cosine {_display_score(decision.selected_cosine, 2)}).</p>'
+                    '<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
+                    f'{_edition_body(dec_orig, index, sources=sources, include_toc=False)}</details>'
+                )
             technical += _source_tech_note(primary)
             if scores is not None:
                 if retrieved_chunk is not None:
-                    orig_ref = _plain_citation(original)
+                    orig_ref = _plain_citation(cos_source)
                     pri_ref = _plain_citation(primary)
-                    orig_subject = (f"tiêu đề Điều truy xuất ban đầu ({orig_ref})" if _heading_only(original)
+                    orig_subject = (f"tiêu đề Điều truy xuất ban đầu ({orig_ref})" if _heading_only(cos_source)
                                     else f"đoạn truy xuất ban đầu ({orig_ref})")
-                    extra = (f"Cosine của đoạn ưu tiên dùng để xét cảnh báo ({pri_ref}): "
+                    guard_note = (" Ngưỡng cảnh báo xét thận trọng trên giá trị nhỏ hơn giữa đoạn gốc và đoạn ưu tiên."
+                                  if decision is not None else "")
+                    extra = (f"Cosine của đoạn ưu tiên ({pri_ref}): "
+                             f"{_display_score(_chunk_cosine(index, scores, primary), 2)}.{guard_note}"
+                             if decision is not None else
+                             f"Cosine của đoạn ưu tiên dùng để xét cảnh báo ({pri_ref}): "
                              f"{_display_score(_chunk_cosine(index, scores, primary), 2)}.")
-                    reason = _score_reason(_chunk_cosine(index, scores, original), keywords=keyword_matches,
+                    reason = _score_reason(_chunk_cosine(index, scores, cos_source), keywords=keyword_matches,
                                            technical=technical, subject=orig_subject, extra=extra)
                 else:
                     reason = _score_reason(_chunk_cosine(index, scores, original), keywords=keyword_matches,
                                            technical=technical, heading=_heading_only(original))
             else:
                 reason = _result_reason("", technical)
+        elif decision is not None:
+            dec_orig = index.by_chunk[decision.original_chunk_id]
+            retrieved_chunk = dec_orig
+            badge_text = decision.badge
+            badge = _rank_badge(badge_text)
+            shared_note = (f" Từ khóa trọng tâm trùng khớp: {', '.join(decision.shared_terms)}."
+                           if decision.shared_terms else "")
+            orig_cos_note = (f" (cosine {_display_score(decision.original_cosine, 2)})"
+                             if scores is not None else "")
+            sel_cos_note = (f" (cosine {_display_score(decision.selected_cosine, 2)})"
+                            if scores is not None else "")
+            dec_tech = (
+                f'<p class="tech-meta-line"><strong>Chọn lọc căn cứ thận trọng (Guarded A2 · {escape(decision.rule)}):</strong> '
+                f'{escape(decision.reason)}{escape(shared_note)} '
+                f'Đoạn gốc: {_citation(dec_orig)} của {escape(_edition(dec_orig))} '
+                f'<code>{escape(dec_orig["chunk_id"])}</code>{orig_cos_note}; '
+                f'đoạn đang hiển thị: {_citation(primary)} của {escape(_edition(primary))} '
+                f'<code>{escape(primary["chunk_id"])}</code>{sel_cos_note}.</p>'
+                '<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
+                f'{_edition_body(dec_orig, index, sources=sources, include_toc=False)}</details>'
+                f'{_source_tech_note(primary)}'
+            )
+            if scores is not None:
+                reason = _score_reason(_chunk_cosine(index, scores, dec_orig), keywords=keyword_matches,
+                                       technical=dec_tech, heading=_heading_only(dec_orig))
+            else:
+                reason = _result_reason("", dec_tech)
         elif scores is not None:
             reason = _score_reason(_chunk_cosine(index, scores, primary), keywords=keyword_matches,
                                    technical=_source_tech_note(primary), heading=_heading_only(primary))
@@ -513,10 +593,35 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
             editions.setdefault(chunk["doc_id"], chunk)
             other_title = f'<span class="other-title">{escape(chunk["article_title"])}</span>'
             comparison = (' · Đối chiếu' if cohort and cohort != ALL and chunk["doc_id"] != primary["doc_id"] else '')
+            alt_dec = (selection_decisions or {}).get(chunk["article_id"]) if index is not None else None
+            alt_dec = (alt_dec if (alt_dec is not None
+                                   and alt_dec.selected_chunk_id == chunk["chunk_id"]
+                                   and alt_dec.original_chunk_id != chunk["chunk_id"]
+                                   and alt_dec.original_chunk_id in index.by_chunk) else None)
+            alt_orig = index.by_chunk[alt_dec.original_chunk_id] if alt_dec is not None else None
             alt_toc_id = f"toc-{method_slug}-r{number}-alt{alt_idx}"
-            body = _edition_body(chunk, index, sources=sources, related=True, toc_id=alt_toc_id)
+            body = _edition_body(
+                chunk, index, sources=sources, related=True, toc_id=alt_toc_id,
+                expand_excerpt=(alt_dec is not None and alt_dec.rule == "G2_statutory_list"),
+                retrieved_chunk=alt_orig,
+                selection_label=("Đoạn ưu tiên trong cùng Điều" if alt_dec is not None else ""),
+            )
+            alt_badge = _rank_badge(alt_dec.badge) if alt_dec is not None else ""
+            if alt_dec is not None and alt_orig is not None:
+                alt_orig_cos = (f" (cosine {_display_score(alt_dec.original_cosine, 2)})"
+                                if scores is not None else "")
+                alt_sel_cos = (f" (cosine {_display_score(alt_dec.selected_cosine, 2)})"
+                               if scores is not None else "")
+                body += (
+                    f'<p class="tech-meta-line"><strong>Guarded A2 ({escape(alt_dec.rule)}):</strong> '
+                    f'đoạn truy xuất gốc của phiên bản này là {_citation(alt_orig)} '
+                    f'<code>{escape(alt_orig["chunk_id"])}</code>{alt_orig_cos}; '
+                    f'đang mở {_citation(chunk)}{alt_sel_cos}.</p>'
+                    '<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
+                    f'{_edition_body(alt_orig, index, sources=sources, include_toc=False)}</details>'
+                )
             alternatives.append(
-                f'<details class="edition"><summary>{escape(_edition(chunk))} · {_citation(chunk)}'
+                f'<details class="edition"><summary>{alt_badge}{escape(_edition(chunk))} · {_citation(chunk)}'
                 f'{comparison}{other_title}</summary>{body}</details>'
             )
         opened = " open" if number == 1 and expand_first else ""
@@ -525,8 +630,12 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
             if candidate_id != primary["chunk_id"]:
                 retrieved_chunk = index.by_chunk[candidate_id]
         toc_id = f"toc-{method_slug}-r{number}"
-        body = _edition_body(primary, index, expand_excerpt=direct, sources=sources,
-                             retrieved_chunk=retrieved_chunk, toc_id=toc_id)
+        body = _edition_body(
+            primary, index,
+            expand_excerpt=(direct or (decision is not None and decision.rule == "G2_statutory_list")),
+            sources=sources, retrieved_chunk=retrieved_chunk, toc_id=toc_id,
+            selection_label=selection_label,
+        )
         related = (
             f'<details class="read-more related-articles"><summary><span class="drawer-summary-left">'
             f'{_SVG_LAYERS} Điều cùng chủ đề ({len(alternatives)})</span>{_SVG_CHEVRON}</summary>'
@@ -662,27 +771,43 @@ def _prefer_citations(ranked, citations):
 
 
 def _method_results(index, ranked, citations, scores, *, method, edition, cohort, question,
-                    threshold, show_reasons, sources):
+                    threshold, show_reasons, sources, id_prefix: str = "",
+                    method_weight: float | None = 0.6, guard_evidence: bool = True):
     raw = {article: (rank, chunk) for rank, (article, _, chunk) in enumerate(ranked, 1)}
     keywords = method == "BM25"
-    preferred = _prefer_citations(ranked, citations) if citations else ranked
+    if guard_evidence:
+        guarded, decisions = select_evidence(index, scores, ranked, question, weight=method_weight)
+    else:
+        guarded, decisions = ranked, {}
+    preferred = _prefer_citations(guarded, citations) if citations else guarded
+    active_decisions = {art: dec for art, dec in decisions.items() if art not in citations}
     groups, leaders = _cohort_groups(index, preferred, edition, keywords=keywords)
     if not groups:
         return "", ""
     first = groups[0][0][0]
     cosine = _chunk_cosine(index, scores, first)
     direct = citations.get(first["article_id"]) == first["chunk_id"]
-    low_confidence = threshold is not None and cosine < threshold
+    first_dec = None if direct else active_decisions.get(first["article_id"])
+    effective_cosine = min(cosine, first_dec.original_cosine) if first_dec is not None else cosine
+    low_confidence = threshold is not None and effective_cosine < threshold
     if threshold is None:
         notice = "Chưa cấu hình ngưỡng cảnh báo."
     elif low_confidence:
-        notice = (f"Độ tin cậy thấp đối với trích đoạn hạng đầu của {method} "
-                  f"({_edition(first)}, {_plain_citation(first)}). Hãy đối chiếu văn bản gốc.")
+        if first_dec is not None and cosine >= threshold > first_dec.original_cosine:
+            orig_ref = _plain_citation(index.by_chunk[first_dec.original_chunk_id])
+            notice = (f"Độ tin cậy thấp ở đoạn truy xuất gốc của {method} "
+                      f"({_edition(first)}, {orig_ref}). Hãy đối chiếu văn bản gốc.")
+        else:
+            notice = (f"Độ tin cậy thấp đối với trích đoạn hạng đầu của {method} "
+                      f"({_edition(first)}, {_plain_citation(first)}). Hãy đối chiếu văn bản gốc.")
     else:
         notice = ""
-    warning_tone = "info" if direct and threshold is not None and not low_confidence else "warning"
+    warning_tone = "info" if (direct or first_dec is not None) and threshold is not None and not low_confidence else "warning"
     if direct:
         notice = (notice + " Mở Khoản liệt kê điều kiện xét và công nhận tốt nghiệp theo ưu tiên hiển thị.").strip()
+    elif first_dec is not None:
+        notice = (notice + " Mở Khoản căn cứ trong cùng Điều theo chọn lọc thận trọng (Guarded A2); "
+                  "thứ hạng Điều và đoạn truy xuất gốc được giữ nguyên trong phần giải thích.").strip()
     if citations:
         original_groups, _ = _cohort_groups(index, ranked, edition, keywords=keywords)
         prioritized = {chunk["chunk_id"] for i, group in enumerate(groups)
@@ -692,15 +817,16 @@ def _method_results(index, ranked, citations, scores, *, method, edition, cohort
     else:
         prioritized = set()
     return (render_groups(groups, index, question=question, keyword_matches=keywords,
-                          expand_first=direct or threshold is None or cosine >= threshold,
+                          expand_first=direct or threshold is None or not low_confidence,
                           full_excerpts=citations.values(), scores=scores if show_reasons else None,
                           cohort=cohort, rank_leaders=leaders if show_reasons else None, rank_method=method,
                           sources=sources, raw_rank=raw, warning=notice, prioritized=prioritized,
-                          warning_tone=warning_tone, below_threshold=low_confidence), notice)
+                          warning_tone=warning_tone, below_threshold=low_confidence, id_prefix=id_prefix,
+                          selection_decisions=active_decisions), notice)
 
 
 def answer(index, question, weight=None, threshold=None, *, edition=None, cohort=None, show_reasons=True,
-           sources=None, prefer_graduation=True):
+           sources=None, prefer_graduation=True, guard_evidence: bool = True):
     question = question.strip()
     if not question:
         return "", "", "Nhập câu hỏi để tra cứu."
@@ -712,9 +838,9 @@ def answer(index, question, weight=None, threshold=None, *, edition=None, cohort
         raise
     citations = _graduation_citations(index) if prefer_graduation and _asks_graduation_conditions(question) else {}
     options = dict(edition=edition, cohort=cohort, question=question, threshold=threshold,
-                   show_reasons=show_reasons, sources=sources)
+                   show_reasons=show_reasons, sources=sources, guard_evidence=guard_evidence)
     baseline, _ = index.rank(scores, "bm25")
-    lexical, lexical_notice = _method_results(index, baseline, citations, scores, method="BM25", **options)
+    lexical, lexical_notice = _method_results(index, baseline, citations, scores, method="BM25", method_weight=1, **options)
     if not lexical:
         scope_html = ""
         if cohort:
@@ -726,9 +852,15 @@ def answer(index, question, weight=None, threshold=None, *, edition=None, cohort
                    'Không có từ khóa giúp xếp hạng các Điều trong phạm vi đã chọn. '
                    'Hãy thử một cụm trong quy chế, như “hoãn thi”.</p></div>')
     if weight == 1:
-        return lexical, lexical, lexical_notice
+        if 'class="empty-keywords"' in lexical:
+            return lexical, lexical, lexical_notice
+        primary, primary_notice = _method_results(
+            index, baseline, citations, scores, method="BM25", method_weight=1, id_prefix="primary-bm25", **options
+        )
+        return primary, lexical, primary_notice
     ranked, _ = index.rank(scores, "dense" if weight is None else "hybrid", weight=weight or 0)
-    primary, primary_notice = _method_results(index, ranked, citations, scores, method=_rank_method(weight), **options)
+    primary, primary_notice = _method_results(index, ranked, citations, scores, method=_rank_method(weight),
+                                              method_weight=weight, **options)
     return primary, lexical, primary_notice if primary else "Chưa có văn bản của khóa đã chọn trong chỉ mục."
 
 
@@ -766,11 +898,16 @@ def _d1_source_windows(siblings, article_id="") -> tuple[list[str], bool]:
     return values, False
 
 
-def _d1_result(index, item, rank, expanded, sources, scores, method) -> tuple[str, str]:
+def _d1_result(index, item, rank, expanded, sources, scores, method,
+               decision: SelectionDecision | None = None) -> tuple[str, str]:
     article_id, rank_score, chunk_id = item
     chunk = index.by_chunk[chunk_id]
+    active_dec = (decision if (decision is not None
+                               and decision.selected_chunk_id == chunk_id
+                               and decision.original_chunk_id != chunk_id
+                               and decision.original_chunk_id in index.by_chunk) else None)
     ref = _citation(chunk) if chunk["article"] is not None else "Đoạn nguồn"
-    title = chunk["article_title"] or "Trích đoạn ViRHE4QA"
+    title = re.sub(r"^[:.\-–—\s]+", "", chunk["article_title"] or "").strip() or "Trích đoạn ViRHE4QA"
     heading_only = _heading_only(chunk)
     source = sources.get(article_id)
     label = "ViRHE4QA"
@@ -825,41 +962,90 @@ def _d1_result(index, item, rank, expanded, sources, scores, method) -> tuple[st
     excerpt = ('<p class="d1-match heading-note-inline">Khớp tiêu đề Điều.</p>' if heading_only else "") + (
         f'<p class="d1-text">{escape(chunk["text"])}</p>')
     cos_val = _chunk_cosine(index, scores, chunk)
-    metrics_grid = (
-        f'<div class="metrics-grid">'
-        f'<div class="metric-tile"><span class="metric-label">Phương pháp</span>'
-        f'<span class="metric-val">{escape(method)}</span></div>'
-        f'<div class="metric-tile"><span class="metric-label">Điểm xếp hạng</span>'
-        f'<span class="metric-val">{_rank_badge(method, rank_score)}</span></div>'
-        f'<div class="metric-tile"><span class="metric-label">Cosine</span>'
-        f'<span class="metric-val">{escape(_display_score(cos_val, 2))}</span></div>'
-        f'<div class="metric-tile"><span class="metric-label">Mã đoạn</span>'
-        f'<span class="metric-val metric-code"><code>{escape(chunk_id)}</code></span></div>'
-        f'</div>'
-    )
-    technical = f'{metrics_grid}<p class="tech-meta-line">Phương pháp {escape(method)} · <code>{escape(chunk_id)}</code></p>{tech_source}'
-    reason_html = _score_reason(cos_val, heading=heading_only, keywords=method == "BM25", technical=technical)
+    badge = ""
+    passage_label = "Đoạn được tìm thấy"
+    sub_tags = []
+    if active_dec is not None:
+        orig_chunk = index.by_chunk[active_dec.original_chunk_id]
+        orig_ref = _plain_citation(orig_chunk) if orig_chunk["article"] is not None else "Đoạn nguồn"
+        sel_ref = _plain_citation(chunk) if chunk["article"] is not None else "Đoạn nguồn"
+        orig_cos_str = _display_score(active_dec.original_cosine, 2)
+        sel_cos_str = _display_score(cos_val, 2)
+        badge = _rank_badge(active_dec.badge)
+        passage_label = "Đoạn ưu tiên trong cùng Điều"
+        sub_tags.append(f'<span class="signal-tag">{escape(active_dec.badge)}</span>')
+        metrics_grid = (
+            f'<div class="metrics-grid">'
+            f'<div class="metric-tile"><span class="metric-label">Phương pháp</span>'
+            f'<span class="metric-val">{escape(method)}</span></div>'
+            f'<div class="metric-tile"><span class="metric-label">Điểm xếp hạng</span>'
+            f'<span class="metric-val">{_rank_badge(method, rank_score)}</span></div>'
+            f'<div class="metric-tile"><span class="metric-label">Cosine gốc / ưu tiên</span>'
+            f'<span class="metric-val">{escape(f"{orig_cos_str} / {sel_cos_str}")}</span></div>'
+            f'<div class="metric-tile"><span class="metric-label">Mã đoạn</span>'
+            f'<span class="metric-val metric-code"><code>{escape(chunk_id)}</code></span></div>'
+            f'</div>'
+        )
+        shared_note = (f" Từ khóa trọng tâm trùng khớp: {', '.join(active_dec.shared_terms)}."
+                       if active_dec.shared_terms else "")
+        orig_excerpt_html = (
+            '<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
+            f'<p class="d1-text">{escape(orig_chunk["text"])}</p></details>'
+        )
+        technical = (
+            f'{metrics_grid}'
+            f'<p class="tech-meta-line"><strong>Chọn lọc căn cứ thận trọng (Guarded A2 · {escape(active_dec.rule)}):</strong> '
+            f'{escape(active_dec.reason)}{escape(shared_note)} '
+            f'Đoạn gốc theo {escape(method)}: {escape(orig_ref)} <code>{escape(orig_chunk["chunk_id"])}</code> '
+            f'(cosine {orig_cos_str}); đoạn đang hiển thị: {escape(sel_ref)} <code>{escape(chunk_id)}</code> '
+            f'(cosine {sel_cos_str}).</p>'
+            f'{orig_excerpt_html}{tech_source}'
+        )
+        orig_subject = (f"tiêu đề Điều truy xuất ban đầu ({orig_ref})" if _heading_only(orig_chunk)
+                        else f"đoạn truy xuất ban đầu ({orig_ref})")
+        extra = (f"Cosine của đoạn ưu tiên trong cùng Điều ({sel_ref}): {sel_cos_str}. "
+                 "Ngưỡng cảnh báo xét thận trọng trên giá trị nhỏ hơn giữa đoạn gốc và đoạn ưu tiên.")
+        reason_html = _score_reason(active_dec.original_cosine, subject=orig_subject,
+                                    keywords=method == "BM25", technical=technical, extra=extra)
+    else:
+        metrics_grid = (
+            f'<div class="metrics-grid">'
+            f'<div class="metric-tile"><span class="metric-label">Phương pháp</span>'
+            f'<span class="metric-val">{escape(method)}</span></div>'
+            f'<div class="metric-tile"><span class="metric-label">Điểm xếp hạng</span>'
+            f'<span class="metric-val">{_rank_badge(method, rank_score)}</span></div>'
+            f'<div class="metric-tile"><span class="metric-label">Cosine</span>'
+            f'<span class="metric-val">{escape(_display_score(cos_val, 2))}</span></div>'
+            f'<div class="metric-tile"><span class="metric-label">Mã đoạn</span>'
+            f'<span class="metric-val metric-code"><code>{escape(chunk_id)}</code></span></div>'
+            f'</div>'
+        )
+        technical = f'{metrics_grid}<p class="tech-meta-line">Phương pháp {escape(method)} · <code>{escape(chunk_id)}</code></p>{tech_source}'
+        reason_html = _score_reason(cos_val, heading=heading_only, keywords=method == "BM25", technical=technical)
+    if heading_only:
+        sub_tags.append('<span class="signal-tag is-neutral">Khớp tiêu đề Điều</span>')
     active_cls = " is-active-folio" if rank == 1 else ""
     low_conf_cue = (
         '<span class="low-conf-cue">Độ khớp thấp — Nhấn để mở nội dung đối chiếu</span>'
         if (rank == 1 and not expanded) else ""
     )
     card = (
-        f'<section aria-label="Kết quả {rank}" class="topic{active_cls}" data-rank="{rank}">'
+        f'<section aria-label="Kết quả {rank}" class="topic{active_cls}" data-rank="{rank}" '
+        f'data-chunk="{escape(chunk_id, quote=True)}">'
         f'<details class="topic-panel"{" open" if expanded else ""}>'
         f'<summary class="topic-summary"><span class="rank" aria-label="Hạng {rank}">{rank}</span><span class="topic-label">'
-        f'<span class="reference">{label} · {ref}</span>'
+        f'{badge}<span class="reference">{label} · {ref}</span>'
         f'<span role="heading" aria-level="2" class="topic-title">{escape(title)}</span>{low_conf_cue}'
         f'</span></summary><div class="topic-body">'
         f'<div class="folio-masthead-extra">{citation_strip}</div>'
         f'<div class="reading-toolbar"><div class="reading-status-line">'
         f'<span class="status-dot" aria-hidden="true"></span>'
-        f'<span class="passage-label" tabindex="-1">Đoạn được tìm thấy</span></div></div>'
+        f'<span class="passage-label" tabindex="-1">{passage_label}</span></div></div>'
         f'<div class="folio-body"><div class="passage">{excerpt}</div></div>'
         f'<div class="folio-drawers">{context}{reason_html}</div>'
         f'</div></details></section>'
     )
-    submeta = '<div class="rail-submeta"><span class="signal-tag is-neutral">Khớp tiêu đề Điều</span></div>' if heading_only else ""
+    submeta = f'<div class="rail-submeta">{"".join(sub_tags)}</div>' if sub_tags else ""
     rail = (
         f'<button type="button" class="rail-card" data-rank="{rank}" '
         f'aria-current="{"true" if rank == 1 else "false"}" tabindex="{"0" if rank == 1 else "-1"}">'
@@ -929,19 +1115,35 @@ def _d1_panel(get_index, weight, threshold):
             ranked = [item for item in ranked if item[1] != 0]
             if not ranked:
                 return f'<p {attrs} role="status">Không có từ khóa khớp trong dữ liệu D1.</p>'
-        ranked = ranked[:3]
-        if not ranked:
+        raw_top = ranked[:3]
+        if not raw_top:
             return f'<p {attrs} role="status">Chưa có kết quả cho phạm vi đã chọn.</p>'
+        ranked, decisions = select_evidence(index, scores, raw_top, query, weight=weight)
+        first_dec = decisions.get(ranked[0][0])
         cosine = _chunk_cosine(index, scores, index.by_chunk[ranked[0][2]])
-        confident = threshold is None or cosine >= threshold
-        notice = ("Chưa cấu hình ngưỡng cảnh báo." if threshold is None else
-                  "" if confident else "Độ khớp thấp. Hãy đối chiếu đoạn nguồn.")
+        effective_cosine = min(cosine, first_dec.original_cosine) if first_dec is not None else cosine
+        confident = threshold is None or effective_cosine >= threshold
+        if threshold is None:
+            notice = "Chưa cấu hình ngưỡng cảnh báo."
+        elif not confident:
+            notice = ("Độ khớp thấp ở đoạn truy xuất gốc. Hãy đối chiếu đoạn nguồn."
+                      if first_dec is not None and cosine >= threshold > first_dec.original_cosine
+                      else "Độ khớp thấp. Hãy đối chiếu đoạn nguồn.")
+        else:
+            notice = ""
+        warning_cls = "match-notice"
+        if first_dec is not None:
+            if threshold is not None and confident:
+                warning_cls = "match-notice info-notice"
+            notice = (notice + " Mở Khoản căn cứ trong cùng Điều theo chọn lọc thận trọng (Guarded A2); "
+                      "thứ hạng Điều và đoạn truy xuất gốc được giữ nguyên trong phần giải thích.").strip()
         method = _rank_method(weight)
-        built = [_d1_result(index, item, i, confident and i == 1, sources, scores, method)
+        built = [_d1_result(index, item, i, confident and i == 1, sources, scores, method,
+                            decision=decisions.get(item[0]))
                  for i, item in enumerate(ranked, 1)]
         cards = "".join(card for card, _ in built)
         rails = "".join(rail for _, rail in built)
-        warning = f'<p class="match-notice" role="status">{notice}</p>' if notice else ""
+        warning = f'<p class="{warning_cls}" role="status">{notice}</p>' if notice else ""
         workspace = (
             f'<div class="folio-workspace" data-active-rank="1">'
             f'<aside class="folio-rail" aria-label="Danh sách kết quả UIT">'
@@ -1115,7 +1317,7 @@ def _load_d1_chunks(path, count_tokens):
     return chunks
 
 
-_INDEX_CACHE_VERSION = 1
+_INDEX_CACHE_VERSION = 2
 
 
 def _safe_pkg_version(name: str) -> str:
@@ -1123,6 +1325,33 @@ def _safe_pkg_version(name: str) -> str:
         return package_version(name)
     except PackageNotFoundError:
         return ""
+
+
+def _source_file_sha256(obj) -> str:
+    try:
+        src = inspect.getsourcefile(obj)
+        if src and Path(src).is_file():
+            return sha256(Path(src).read_bytes()).hexdigest()
+    except (OSError, TypeError):
+        pass
+    return ""
+
+
+def _encoder_fingerprint(encoder, tokenize=None) -> dict:
+    """Capture encoder, tokenizer and preprocessing code identity so logic edits invalidate cache."""
+    tok_id = "default"
+    if tokenize is not None:
+        tok_id = f"{getattr(tokenize, '__module__', '')}.{getattr(tokenize, '__qualname__', repr(tokenize))}"
+    return {
+        "class": f"{type(encoder).__module__}.{type(encoder).__qualname__}",
+        "encoder_class_sha256": _source_file_sha256(type(encoder)),
+        "encoders_module_sha256": _source_file_sha256(SimCSEEncoder),
+        "preprocess_module_sha256": _source_file_sha256(retrieval_preprocess),
+        "model_id": MODEL_ID,
+        "revision": REVISION,
+        "max_length": getattr(encoder, "max_length", MAX_LENGTH),
+        "tokenize": tok_id,
+    }
 
 
 def _cache_checksum(serialized: str, vectors) -> str:
@@ -1148,6 +1377,9 @@ def _cached_retrieval_index(chunks, encoder, *, cache_dir: Path | None, name: st
         "snapshot": sorted(snapshot.items()),
         "pyvi": _safe_pkg_version("pyvi"),
         "torch": _safe_pkg_version("torch"),
+        "transformers": _safe_pkg_version("transformers"),
+        "numpy": _safe_pkg_version("numpy"),
+        "encoder": _encoder_fingerprint(encoder, tokenize),
         "chunks_sha256": sha256(
             json.dumps(chunks, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         ).hexdigest(),
@@ -1161,21 +1393,26 @@ def _cached_retrieval_index(chunks, encoder, *, cache_dir: Path | None, name: st
     if target.is_file():
         try:
             with np.load(target, allow_pickle=False) as saved:
-                serialized = saved["payload"].item()
+                payload_arr = saved["payload"]
+                checksum_arr = saved["checksum"]
                 vectors = saved["vectors"]
-                checksum = saved["checksum"].item()
-            if isinstance(serialized, str) and checksum == _cache_checksum(serialized, vectors):
+                serialized = payload_arr.item() if getattr(payload_arr, "ndim", -1) == 0 else None
+                checksum = checksum_arr.item() if getattr(checksum_arr, "ndim", -1) == 0 else None
+            if (isinstance(serialized, str) and isinstance(checksum, str)
+                    and isinstance(vectors, np.ndarray) and vectors.ndim == 2
+                    and vectors.shape == (len(chunks), width) and vectors.dtype.kind == "f"
+                    and np.isfinite(vectors).all()
+                    and checksum == _cache_checksum(serialized, vectors)):
                 meta = json.loads(serialized)
-                terms = meta.get("terms")
-                if (meta.get("version") == _INDEX_CACHE_VERSION
+                terms = meta.get("terms") if isinstance(meta, dict) else None
+                if (isinstance(meta, dict)
+                        and meta.get("version") == _INDEX_CACHE_VERSION
                         and meta.get("key") == cache_key
                         and meta.get("ids") == expected_ids
                         and isinstance(terms, list) and len(terms) == len(chunks)
-                        and all(isinstance(row, list) and all(isinstance(t, str) for t in row) for row in terms)
-                        and vectors.shape == (len(chunks), width) and vectors.dtype.kind == "f"
-                        and np.isfinite(vectors).all()):
+                        and all(isinstance(row, list) and all(isinstance(t, str) for t in row) for row in terms)):
                     return RetrievalIndex(chunks, encoder, batch_size, terms=terms, vectors=vectors, **index_kwargs), True
-        except (OSError, ValueError, KeyError, TypeError, EOFError):
+        except (OSError, ValueError, KeyError, TypeError, EOFError, AttributeError, zipfile.BadZipFile, zlib.error):
             pass
 
     index = RetrievalIndex(chunks, encoder, batch_size, **index_kwargs)
