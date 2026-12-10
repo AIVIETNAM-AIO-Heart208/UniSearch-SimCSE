@@ -489,6 +489,8 @@ Các đường dẫn dưới đây giúp AI Agent tìm đúng phần cần sửa
 
 ## 11. Nghiệm thu và bàn giao
 
+Phần Pipeline Studio dùng cho vấn đáp có [tiêu chí](reviews/premium-visualization.md) và [kiểm toán phát hành độc lập](reviews/final-independent-release-audit.md). Các mục dưới đây áp dụng cho giao diện tra cứu và mốc phát hành trong hồ sơ quay.
+
 - [x] Kiểm lại tất cả yêu cầu bắt buộc về đúng nội dung, nguồn và phạm vi. [Bằng chứng audit cuối](../experiments/application/results/retrieval-display.md#audit-độc-lập-cuối-cùng-sau-folio-split-v3-10122026)
 
   Kiểm mục lục chính Điều, thứ hạng, đoạn đại diện, Khoản đang đọc, phiên bản, Điều cùng chủ đề, điểm và cảnh báo. Không còn lỗi nghiêm trọng đã phát hiện trong phạm vi; tất cả trường hợp bắt buộc có bằng chứng. Phần không thể xác minh phải được ghi rõ và có đường kiểm nguồn nếu khả thi.

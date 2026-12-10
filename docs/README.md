@@ -12,7 +12,7 @@
 - **Hồ sơ chờ video** ở `outputs/submission/Ho-so-cho-video.zip` gồm PDF báo cáo, mã nguồn, hướng dẫn, corpus và bảng SHA-256. `source/BASE_COMMIT.txt` ghi commit nền. Gói cuối mang tên `[Group14].zip` sau khi thêm bản ghi của Minh. Phụ đề WebVTT là tùy chọn và phải khớp bản ghi được chọn. [Quyết định bàn giao dữ liệu](../data/d2/README.md#file)
 - **Báo cáo và hồ sơ bàn giao.** Nếu quay từ bản Git, đối chiếu `git rev-parse HEAD` với `source/BASE_COMMIT.txt` trong hồ sơ. `Bao-cao.pdf` trong hồ sơ được dựng từ `docs/report/build/main.pdf` của commit ghi trong hồ sơ. Lệnh `build --video` đọc mã và PDF từ thư mục đang làm việc, vì vậy dùng đúng phiên bản đã quay. [Phần Application](report/sections/application.tex)
 - **Chạy từ ZIP.** Sau khi giải nén, vào `source/`, cài môi trường demo, tải checkpoint đúng phiên bản rồi mở app với corpus đi kèm. Muốn dựng lại corpus từ hai nguồn để đối chiếu, dùng một thư mục mới như `data/processed/rebuilt`. [Cài đặt và chạy demo](../apps/README.md#chạy-cục-bộ) · [Lệnh dựng corpus](../experiments/external_dataset/README.md#lệnh-chuẩn-bị-hcmus-và-đánh-giá-d2)
-- **Đóng gói.** Hai lệnh đầu tạo và kiểm hồ sơ chờ video. Khi có bản ghi của Minh, cài `pymediainfo==7.0.1` vào Python chạy hai lệnh cuối. Lệnh `build` kiểm bản MP4 trong ZIP trước khi thay gói đích. Lệnh `verify` đối chiếu từng SHA-256, kiểm luồng hình, luồng tiếng trong MP4 và thời lượng hợp lệ trên 0 đến 30 phút (ở container và từng luồng). Minh xem và nghe lại nội dung trước khi bàn giao. Phụ đề WebVTT có thể thêm bằng `--captions`. [Quy cách nộp và phân công](PLAN.md#phase-4--hoàn-thiện-và-nộp-bài) · [Thư viện đọc thông tin video](https://pymediainfo.readthedocs.io/en/stable/pymediainfo.html)
+- **Đóng gói.** Khi tạo lại hoặc hoàn tất hồ sơ quay, chạy `prepare` hoặc `build` từ bản Git có mã, corpus và PDF của mốc ghi trong `source/BASE_COMMIT.txt`. Hai lệnh lấy nội dung từ thư mục làm việc. Khi có bản ghi của Minh, cài `pymediainfo==7.0.1` vào Python chạy phép kiểm video. Lệnh `build` kiểm bản MP4 trong ZIP trước khi thay gói đích. Lệnh `verify` đối chiếu từng SHA-256, kiểm luồng hình, luồng tiếng trong MP4 và thời lượng hợp lệ trên 0 đến 30 phút (ở container và từng luồng). Minh xem và nghe lại nội dung trước khi bàn giao. Phụ đề WebVTT có thể thêm bằng `--captions`. [Quy cách nộp và phân công](PLAN.md#phase-4--hoàn-thiện-và-nộp-bài) · [Thư viện đọc thông tin video](https://pymediainfo.readthedocs.io/en/stable/pymediainfo.html)
 
 ```powershell
 python -X utf8 tools/package_submission.py prepare
@@ -23,6 +23,8 @@ python -X utf8 tools/package_submission.py verify "outputs/submission/[Group14].
 ```
 
 ### Kịch bản quay bản phát hành
+
+Buổi vấn đáp dùng bản cục bộ với Pipeline Studio hoặc HTML ngoại tuyến theo [mạch trình diễn học thuật](../apps/README.md#trình-diễn-học-thuật). Dùng đường dẫn HTML ghi trong [kiểm toán phát hành cho vấn đáp](reviews/final-independent-release-audit.md). Video nộp theo mốc ghi trong hồ sơ chờ video.
 
 Kịch bản này dùng hồ sơ chờ video của bản hoàn thiện Guarded A2. Lấy SHA cần quay từ `source/BASE_COMMIT.txt` trong hồ sơ. [Bằng chứng trước và sau](../experiments/application/results/retrieval-display.md#kiểm-chứng-tính-đúng-và-đầy-đủ-của-guarded-a2-10122026)
 

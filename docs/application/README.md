@@ -3,6 +3,8 @@
 Đồ án Lab 03 – Machine Learning, **Nhóm 14**, **Option 1: Practical Application**.
 Ứng dụng tìm các **Điều/Khoản gần với câu hỏi của sinh viên** trong hai quy chế đào tạo của Trường ĐH Khoa học Tự nhiên – ĐHQG-HCM. Sinh viên đọc trích đoạn, kiểm tra phạm vi theo khóa và mở văn bản gốc để đối chiếu.
 
+**Bản cục bộ phục vụ vấn đáp** có [trình phát pipeline, minh họa thuật toán và bảng thực nghiệm](../../apps/README.md#trình-diễn-học-thuật). [Trạng thái, HTML ngoại tuyến và giới hạn đã kiểm](../reviews/final-independent-release-audit.md)
+
 > **Trạng thái:** đã tái hiện R1–R4, [chốt cấu hình trên D1-dev](../../experiments/external_dataset/results/D1-dev-tuning/handoff.md), chấm [D1-test](../../experiments/external_dataset/results/E1/d1-test.md) và [D2-test](../../experiments/application/results/D2/d2-test.md). Minh đã kiểm demo và [đo độ trễ CPU](../../experiments/application/results/E4/cpu-latency.md). Đã đối chiếu trích đoạn với nguồn, thử đổi câu, mất kết nối và BM25 trên [giao diện tra cứu](../reviews/workspace.md#trải-nghiệm-sinh-viên-và-tài-liệu). [Báo cáo IEEE](../report/README.md)
 > Đã chạy ba bản thử và bản hiện tại trên [16 câu phát triển](../../experiments/application/results/clause-scope-pilot/comparison.md). Demo tiếp tục dùng Hybrid đã công bố.
 > Trong [phép thử hiển thị ngoại tuyến](../../experiments/application/results/edition-display-pilot/comparison.md), khi thẻ đầu ưu tiên đúng phiên bản sinh viên yêu cầu, có thêm hai câu hiển thị ngay căn cứ đủ trả lời.
@@ -12,6 +14,7 @@
 > Lượt rà ngày 01/12 và lượt nghiệm thu thư viện PDF/TXT ngày 04/12 đã được hợp nhất vào `main` cùng bản **Folio Split v3** (10/12). Hồ sơ chờ video `outputs/submission/Ho-so-cho-video.zip` gồm PDF báo cáo, mã nguồn và corpus. Minh dùng kịch bản đã đồng bộ với Folio Split v3 và Guarded A2 để quay bản chính thức. [Kết quả rà soát trước đó](../reviews/workspace.md#kiểm-tra-ngày-01122026) · [Nghiệm thu thư viện](../reviews/checklist-document-library.md#kiểm-lại-f-và-h-sau-rà-soát) · [Kịch bản quay](../README.md#kịch-bản-quay-bản-phát-hành)
 
 > Bản hoàn thiện Guarded A2 dùng để quay mở Điều 19 Khoản 1 cho câu hỏi điều kiện tốt nghiệp ở UIT Từ xa và hiển thị đủ Khoản khi xác minh được nguồn. Đối chiếu phiên bản quay với `source/BASE_COMMIT.txt` trong hồ sơ chờ video. [Kiểm chứng tính đúng và đầy đủ](../../experiments/application/results/retrieval-display.md#kiểm-chứng-tính-đúng-và-đầy-đủ-của-guarded-a2-10122026)
+
 > [Kiểm chứng nội dung K24](../../experiments/application/results/semantic-display-audit.md) đối chiếu các đoạn hiển thị với văn bản đã ký và hướng dẫn chuyển tiếp. CV 1856 là nguồn tham chiếu ngoài chỉ mục. Liên kết nguồn và cách mở căn cứ nằm trong [hướng dẫn đọc](../../apps/README.md#trích-đoạn-trên-giao-diện).
 
 ## Thành viên

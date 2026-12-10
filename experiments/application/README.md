@@ -155,3 +155,13 @@ Mở [demo theo cấu hình đã đo](../../apps/README.md#chạy-cục-bộ), r
 ```powershell
 python -m experiments.application.check_graduation_excerpts --output outputs/development/graduation-replay.json --baseline experiments/application/results/graduation-excerpts/before.json
 ```
+## Ghi hai lượt phát lại học thuật
+
+Chạy từ gốc repo trong môi trường demo có checkpoint và corpus HCMUS đã ghim. Dùng thư mục cache riêng nếu đang đối chiếu giao diện.
+
+```powershell
+$env:PYTHONPATH = 'src'
+python -X utf8 -m experiments.application.trace_semantic_display --explorer --cache-dir outputs/academic-cache --output outputs/academic-traces-check.json
+```
+
+Hai câu công khai chạy qua bộ chấm điểm và bộ render thật. Miền min–max dùng toàn bộ cực đại theo Điều của chỉ mục HCMUS. Bảng xuất chỉ giữ một số ứng viên và đoạn công khai cần cho Explorer. Độ trễ trong trace là của công việc thu bản ghi, có thể khác giữa lần chạy. `commit` nhận diện HEAD lúc ghi, còn `renderer_sha256` nhận diện byte của `apps/app.py` lúc ghi, kể cả khi có diff cục bộ. Tệp trace phát hành dùng LF để giữ SHA-256 khi checkout trên Windows. [Bản ghi được dùng trong ứng dụng](../../apps/academic-traces.json) · [Kết quả tái ghi độc lập](../../docs/reviews/final-independent-release-audit.md)

@@ -1,6 +1,8 @@
-# Tra cứu quy chế đào tạo
+# UniSearch-SimCSE
 
 Demo mở ở **HCMUS** và luôn có tab **Tài liệu của tôi**. Khi có corpus D1, ứng dụng thêm tab **Quy chế UIT (ViRHE4QA)**. Mỗi nguồn có phạm vi, câu hỏi và kết quả riêng.
+
+Thanh điều hướng chính gồm **Tra cứu**, **Cách hoạt động**, **Thực nghiệm** và **Về dự án**. Các tab nguồn nằm trong Tra cứu. Khi chuyển khu vực rồi quay lại, câu hỏi, phạm vi và kết quả đang đọc vẫn được giữ trong phiên.
 
 ## Tài liệu của tôi
 
@@ -22,7 +24,7 @@ Khi chỉ mục hỏng, dùng cùng thao tác để dựng lại từ bản gố
 
 Chọn **Chính quy**, **Từ xa** hoặc **Tra cứu chung** trước khi nhập câu hỏi. Hai lựa chọn theo hệ chỉ tìm trong văn bản đã xác định hệ qua tên nguồn. Tra cứu chung tìm trên toàn bộ D1, kể cả các văn bản chưa xác định hệ.
 
-Thử câu **Điều kiện xét công nhận tốt nghiệp là gì** rồi nhấn **Enter** hoặc **Tra cứu**. Bản hoàn thiện Guarded A2 mở **Điều 33 Khoản 1** cho Chính quy và **Điều 19 Khoản 1** cho Từ xa. Khoản của hệ Từ xa liệt kê ba điều kiện theo dòng 1273 của bảng nguồn ViRHE4QA. Giao diện ghi rõ giới hạn đối chiếu trang PDF cho hệ này.
+Thử câu **Điều kiện xét công nhận tốt nghiệp là gì** rồi nhấn **Enter** hoặc **Tra cứu**. Lượt kiểm với câu này mở **Điều 33 Khoản 1** cho Chính quy và **Điều 19 Khoản 1** cho Từ xa. Với biến thể Từ xa có dấu hỏi cuối câu, kết quả có thể khớp tiêu đề **Điều 19**, rồi mở phần đọc thêm chứa Khoản 1 và ba điều kiện ở dòng 1273. Phần giải thích ghi rõ đối tượng của cosine. Giao diện ghi rõ giới hạn đối chiếu trang PDF cho hệ này.
 
 Mở thẻ để xem trích đoạn, tên văn bản và dòng trong bộ dữ liệu của tác giả. Nếu kết quả đầu tiên mở ra và chỉ khớp với tiêu đề Điều, thẻ mở phần nguồn để bạn đọc nội dung bên dưới. **Vì sao có kết quả này?** cho biết mã đoạn và điểm của tiêu đề. Khi chưa kiểm được phần nối, ứng dụng hiện từng đoạn riêng.
 
@@ -113,6 +115,23 @@ $demoArgs = @('apps/app.py', '--model-path', 'outputs/d1-model', '--corpus', 'da
 & $d1Python -E @demoArgs --device cuda # Báo lỗi nếu thiếu CUDA
 & $d1Python -E @demoArgs --device cpu  # Chọn CPU
 ```
+
+## Trình diễn học thuật
+
+1. Mở **Về dự án**, sau đó tra một câu tùy ý trong **Tra cứu**. Đọc phiên bản và mở nguồn nếu có.
+2. Mở **Cách hoạt động** và chọn một lượt HCMUS đã ghi. Bấm nút trên sơ đồ hoặc bước để xem dữ liệu. Dùng thanh tua để dừng ở một vị trí trong bước, **Phát** để tiếp tục, hoặc **Phát lại** để bắt đầu từ đầu. Có bốn tốc độ từ 0,5× đến 2×. Dùng ←, →, Home và End khi focus danh sách bước. **Trình chiếu** mở sơ đồ lớn. Chọn **Toàn màn hình** nếu trình duyệt cho phép. Nhấn Esc để về bố cục thường và giữ trạng thái phát. Trình phát tạm dừng khi chuyển trang hoặc khi focus vào điều khiển trong dữ liệu và phần giải thích của bước.
+3. Ở **Xếp hạng**, chuyển giữa BM25, SimCSE-VN và Hybrid để theo dõi thứ tự ứng viên. Ví dụ Hybrid cho xem hai điểm gốc, miền chuẩn hóa trên 51 Điều, các trọng số và điểm cấp Điều. Mở **Đoạn tạo điểm cực đại và đoạn Hybrid** để đối chiếu mã đoạn. **Phạm vi & căn cứ** cho xem đoạn truy xuất và đoạn được chọn bởi D-37, Guarded A2 hoặc quy tắc giữ đoạn. Replay dùng lại dữ liệu đã ghi. Thời gian chuyển động thuộc phần trình diễn.
+4. Trong **Khám phá thuật toán**, thử BM25, embedding, cosine, SimCSE học tương phản, InfoNCE và chia đoạn. Ví dụ embedding dùng token từ lượt đang chọn. Các bài còn lại dùng dữ liệu minh họa. Mở **Thực nghiệm** để xem STS, InfoNCE, D1-dev, D1-test, D2-test, cảnh báo và phép kiểm hiển thị D-37 theo đơn vị riêng.
+
+Tệp HTML ngoại tuyến dùng lại cùng giao diện học thuật và dữ liệu đã đóng gói. Từ gốc repo, chọn một đường dẫn chưa có:
+
+```powershell
+python -X utf8 -m apps.academic --offline outputs/UniSearch-SimCSE-Offline.html
+```
+
+Mở tệp HTML trong Chrome. Trình phát, bài minh họa và bảng thực nghiệm hoạt động cục bộ. Các liên kết PDF và GitHub cần truy cập được nguồn tương ứng. Để khởi chạy ứng dụng Gradio đã cài checkpoint khi mất mạng, đặt `HF_HUB_OFFLINE=1` trong terminal của phiên. Bản demo lắng nghe trên `127.0.0.1` và tắt analytics của Gradio ngay khi khởi tạo.
+
+Các số liệu đọc từ JSON kết quả đã lưu. Hai trace nhỏ có thể ghi lại bằng [công cụ đối chiếu hiện hành](../experiments/application/README.md#ghi-hai-lượt-phát-lại-học-thuật). [Storyboard và quyết định](../docs/reviews/premium-visualization.md) · [Kiểm toán phát hành cho vấn đáp](../docs/reviews/final-independent-release-audit.md)
 
 ## Kiểm thử tích hợp
 
