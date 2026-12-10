@@ -33,7 +33,7 @@ def test_d37_can_show_verified_eligibility_without_a_bm25_hit(hcmus, monkeypatch
     assert 'data-chunk="hcmus-qcdt-2021:dieu-17:0003"' in primary
     assert "Không có từ khóa khớp" in notice
     assert "Điểm BM25 0,000" in primary
-    assert "Độ tin cậy thấp" in notice
+    assert "Độ khớp ngữ nghĩa thấp" in notice
 
     unrelated, _, _ = render(hcmus, monkeypatch, "Ngày nào trăng tròn?", weight=1.0)
     assert 'class="empty-keywords"' in unrelated and 'class="topic-panel"' not in unrelated

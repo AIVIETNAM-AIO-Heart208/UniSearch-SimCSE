@@ -71,7 +71,8 @@ def case_results(index, scores, sources, row, config):
             result[f"{variant}_{method}"] = dict(top=records[0] if records else None, cards=records,
                                                 evidence_clicks=minimum,
                                                 priority="Đoạn ưu tiên theo điều kiện tốt nghiệp" in html,
-                                                warning="Độ tin cậy thấp" in html,
+                                                warning=('data-weak-match="true"' in html
+                                                         or "Độ tin cậy thấp" in html),
                                                 render_seconds=elapsed)
     return {**row, "display": result}
 

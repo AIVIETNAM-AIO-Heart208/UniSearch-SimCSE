@@ -1,0 +1,291 @@
+<section class="academic-page" id="cach-hoat-dong" aria-labelledby="pipeline-heading" hidden>
+  <div class="academic-heading">
+    <div>
+      <p class="academic-kicker">MACHINE LEARNING LAB 03 · NHÓM 14</p>
+      <h1 id="pipeline-heading" tabindex="-1">Cách hệ thống hoạt động</h1>
+      <p>Theo dõi câu hỏi qua hai nhánh truy hồi, rồi kiểm chứng đoạn được chọn.</p>
+    </div>
+    <button class="academic-button" id="presentation-toggle" type="button" aria-pressed="false">Trình chiếu</button>
+  </div>
+
+  <div class="replay" aria-labelledby="replay-heading">
+    <div class="replay-heading">
+      <div>
+        <span class="replay-kind">Bản ghi thực thi · HCMUS</span>
+        <h2 id="replay-heading" class="sr-only">Phát lại lượt tra cứu</h2>
+        <p id="trace-query"></p>
+      </div>
+      <div class="replay-inputs" id="trace-inputs">
+        <label>Lượt đã ghi <select id="trace-select"></select></label>
+        <label>Phương pháp
+          <select id="trace-method">
+            <option value="hybrid">Hybrid</option>
+            <option value="bm25">BM25</option>
+            <option value="dense">SimCSE-VN</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <p id="trace-error" class="academic-error" role="status" hidden></p>
+    <div id="trace-player" hidden>
+      <div class="replay-controls" role="group" aria-label="Điều khiển phát lại">
+        <button class="academic-button" type="button" data-replay="prev">Trước</button>
+        <button class="academic-button academic-primary" type="button" data-replay="play">Phát</button>
+        <button class="academic-button" type="button" data-replay="next">Tiếp theo</button>
+        <button class="academic-button" type="button" data-replay="replay">Phát lại</button>
+        <button class="academic-button" type="button" data-replay="reset">Về đầu</button>
+        <label>Tốc độ
+          <select id="replay-speed">
+            <option value="0.5">0,5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1,5×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+        <button class="academic-button" id="presentation-fullscreen" type="button" aria-pressed="false" hidden>Toàn màn hình</button>
+        <span id="replay-progress" class="replay-progress" aria-live="off"></span>
+      </div>
+      <p id="presentation-status" class="academic-caption" role="status"></p>
+      <label class="sr-only" for="replay-seek">Vị trí phát lại</label>
+      <input id="replay-seek" type="range" min="0" max="7000" step="1" value="0">
+      <ol id="replay-steps" class="replay-steps" aria-label="Các bước truy hồi và hiển thị"></ol>
+      <p id="replay-announcement" class="sr-only" role="status"></p>
+      <div class="studio-layout">
+        <div class="studio-map-scroll" role="region" aria-label="Cuộn ngang sơ đồ nếu cần" tabindex="0">
+            <div id="studio-map" class="studio-map" role="group" aria-label="Sơ đồ các bước và nhánh truy hồi">
+              <svg class="studio-connections" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
+                <defs><marker id="studio-arrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0l8 4-8 4 2-4z"/></marker></defs>
+                <path data-edge="index-sparse" data-branch="sparse" data-label-y="29" data-label-left="242" data-label-right="333" d="M173 57H320Q350 57 350 65H405"/>
+                <path data-edge="index-dense" data-branch="dense" data-label-y="292" data-label-left="238" data-label-right="333" d="M15 58H10Q5 58 5 69V285Q5 307 30 307H363Q394 307 394 277V263H405"/>
+                <path data-edge="query-prep" data-label-y="110" d="M173 165H205"/>
+                <path data-edge="prep-sparse" data-branch="sparse" data-label-y="110" data-label-left="278" data-label-right="333" data-label-offset="-65" d="M364 165Q385 165 385 142V97Q385 77 405 77"/>
+                <path data-edge="prep-dense" data-branch="dense" data-label-y="220" data-label-left="278" data-label-right="333" data-label-offset="-65" d="M364 165Q385 165 385 190V228Q385 248 405 248"/>
+                <path data-edge="sparse-rank" data-branch="sparse" data-label-y="109" data-label-left="636" data-label-right="674" data-label-offset="70" d="M564 77H576Q594 77 594 99V137Q594 152 607 152"/>
+                <path data-edge="dense-rank" data-branch="dense" data-label-y="221" data-label-left="636" data-label-right="674" data-label-offset="70" d="M564 248H576Q594 248 594 226V196Q594 179 607 179"/>
+                <path data-edge="rank-rules" data-label-y="110" d="M766 165H809"/>
+                <path data-edge="rules-source" data-label-y="110" d="M968 165H1014"/>
+              </svg>
+              <svg class="studio-packets" viewBox="0 0 1200 320" preserveAspectRatio="none" aria-hidden="true">
+                <g class="studio-packet" data-packet="main" hidden><circle r="5"/><g class="packet-label"><rect x="-64" y="-13" width="128" height="26" rx="4"/><text text-anchor="middle" y="5"/></g></g>
+                <g class="studio-packet" data-packet="sparse" data-branch="sparse" hidden><circle r="5"/><g class="packet-label"><rect x="-64" y="-13" width="128" height="26" rx="4"/><text text-anchor="middle" y="5"/></g></g>
+                <g class="studio-packet" data-packet="dense" data-branch="dense" hidden><circle r="5"/><g class="packet-label"><rect x="-64" y="-13" width="128" height="26" rx="4"/><text text-anchor="middle" y="5"/></g></g>
+              </svg>
+              <button type="button" data-node="index" data-stage="0" style="--x: 7.833%; --y: 18.125%"><strong>Chỉ mục</strong><small>Chuẩn bị trước</small></button>
+              <button type="button" data-node="query" data-stage="1" style="--x: 7.833%; --y: 51.5625%"><strong>Câu hỏi</strong><small id="studio-scope">Phạm vi</small></button>
+              <button type="button" data-node="prep" data-stage="2" style="--x: 23.75%; --y: 51.5625%"><strong>Chuẩn hóa</strong><small>Unicode · PyVi</small></button>
+              <button type="button" data-node="sparse" data-stage="3" data-branch="sparse" style="--x: 40.417%; --y: 24.0625%"><strong>BM25</strong><small>Tín hiệu từ khóa</small></button>
+              <button type="button" data-node="dense" data-stage="3" data-branch="dense" style="--x: 40.417%; --y: 77.5%"><strong>SimCSE-VN</strong><small>Độ gần cosine</small></button>
+              <button type="button" data-node="rank" data-stage="4" style="--x: 57.25%; --y: 51.5625%"><strong>Xếp hạng</strong><small id="studio-rank-mode">Hybrid · Điều</small></button>
+              <button type="button" data-node="rules" data-stage="5" style="--x: 74.083%; --y: 51.5625%"><strong>Chọn căn cứ</strong><small>Lọc · quy tắc</small></button>
+              <button type="button" data-node="source" data-stage="6" style="--x: 91.167%; --y: 51.5625%"><strong>Đọc nguồn</strong><small>Văn bản · vị trí</small></button>
+            </div>
+        </div>
+        <p id="studio-route" class="academic-caption"></p>
+        <div id="studio-data" class="studio-data"></div>
+        <aside class="replay-inspector" id="step-inspector" aria-label="Giải thích và dữ liệu của bước đang xem"></aside>
+      </div>
+      <details class="academic-disclosure" id="trace-provenance">
+        <summary>Nguồn dữ liệu và giới hạn bản ghi</summary>
+        <div id="trace-metadata"></div>
+      </details>
+    </div>
+  </div>
+
+  <section class="academic-section" aria-labelledby="prep-title">
+    <h2 id="prep-title">Các giai đoạn ngoài lượt tra cứu</h2>
+    <div class="academic-pair">
+      <details class="academic-disclosure">
+        <summary>Chuẩn bị dữ liệu và chỉ mục</summary>
+        <p>HCMUS đọc bản chép quy chế đã đối chiếu, chia theo Điều và Khoản rồi lưu đoạn cùng vị trí trong nguồn. UIT dùng ViRHE4QA và nối với văn bản hoặc dòng nguồn đã biết.</p>
+        <p>Thư viện đọc lớp chữ PDF hoặc TXT, giữ trang hay dòng, chia đoạn và lưu chỉ mục riêng cho tài liệu đã chọn. BM25 dùng các từ đã tách. SimCSE-VN dùng vector đoạn đã chuẩn hóa L2.</p>
+        <p>Ứng dụng dựng hoặc nạp chỉ mục trước khi chấm câu hỏi. HCMUS xếp hạng trên hai phiên bản rồi lọc khóa và gộp chủ đề. UIT xếp hạng rồi lọc hệ. Thư viện chấm trên chỉ mục của tài liệu đang chọn.</p>
+        <a href="https://github.com/AIVIETNAM-AIO-Heart208/UniSearch-SimCSE/blob/main/src/simcse_lab/retrieval/ingest.py">Mã chia đoạn</a>
+      </details>
+      <details class="academic-disclosure">
+        <summary>SimCSE, checkpoint và tái hiện nghiên cứu</summary>
+        <p>SimCSE học biểu diễn câu sao cho các cặp tương đồng nằm gần nhau. Bản không giám sát dùng hai lượt qua mô hình với dropout cho cùng một câu. Bản giám sát dùng cặp suy diễn làm cặp dương và cặp mâu thuẫn làm âm khó.</p>
+        <p>Nhóm chạy lại đánh giá STS bằng checkpoint tiếng Anh đã công bố và kiểm hàm InfoNCE tự triển khai. Tra cứu sử dụng checkpoint SimCSE-VN dựa trên PhoBERT đã có sẵn. Lượt tra cứu chỉ chạy suy luận.</p>
+        <a href="https://aclanthology.org/2021.emnlp-main.552/">Paper SimCSE</a>
+      </details>
+    </div>
+  </section>
+
+  <section class="academic-section" aria-labelledby="algorithm-heading">
+    <div class="academic-subheading">
+      <div><h2 id="algorithm-heading">Khám phá thuật toán</h2><p>Các bài mô phỏng dùng dữ liệu minh họa. Phần embedding dùng lại token từ lượt đã ghi.</p></div>
+    </div>
+    <div class="academic-pair playground-grid">
+      <article class="algorithm-card" aria-labelledby="bm25-heading">
+        <h3 id="bm25-heading">BM25 và từ khóa</h3>
+        <p>Đổi từ khóa hoặc mức tính độ dài để xem ba đoạn minh họa được xếp lại.</p>
+        <div class="lesson-controls">
+          <label>Từ khóa <select id="bm25-query">
+            <option value="hồ_sơ tốt_nghiệp">hồ_sơ + tốt_nghiệp</option>
+            <option value="hồ_sơ">hồ_sơ</option>
+            <option value="tốt_nghiệp">tốt_nghiệp</option>
+            <option value="ảnh">ảnh</option>
+          </select></label>
+          <label for="bm25-length">Chuẩn độ dài b <output id="bm25-b-value"></output></label>
+          <input id="bm25-length" type="range" min="0" max="1" step="0.05" value="0.75">
+        </div>
+        <div id="bm25-demo"></div>
+        <details class="academic-disclosure">
+          <summary>Cách tính BM25 trong ví dụ</summary>
+          <p>Điểm là tổng theo từ khóa: IDF × tf × (k₁ + 1) / [tf + k₁ × (1 − b + b × |d| / avgdl)]. Ví dụ dùng k₁ = 1,5 và IDF = ln(1 + (N − df + 0,5)/(df + 0,5)).</p>
+          <p>tf là số lần từ xuất hiện trong đoạn, df là số đoạn có từ, |d| là độ dài đoạn, avgdl là độ dài trung bình. Ví dụ dùng IDF dương. Ứng dụng dùng BM25Okapi.</p>
+        </details>
+      </article>
+      <article class="algorithm-card" aria-labelledby="embedding-heading">
+        <h3 id="embedding-heading">Từ câu hỏi đến embedding</h3>
+        <p>Chọn từng bước để xem dữ liệu và vai trò của PhoBERT. Token thuộc lượt HCMUS đang chọn trên Studio.</p>
+        <div class="embedding-stages" id="embedding-stages" role="group" aria-label="Các bước tạo embedding">
+          <button class="academic-button" type="button" data-embedding="0" aria-pressed="true">Câu</button>
+          <button class="academic-button" type="button" data-embedding="1" aria-pressed="false">Token</button>
+          <button class="academic-button" type="button" data-embedding="2" aria-pressed="false">Encoder</button>
+          <button class="academic-button" type="button" data-embedding="3" aria-pressed="false">Pooling</button>
+          <button class="academic-button" type="button" data-embedding="4" aria-pressed="false">Embedding</button>
+        </div>
+        <div class="lesson-readout" id="embedding-readout" aria-live="polite"></div>
+      </article>
+      <article class="algorithm-card">
+        <h3>Hai vector và cosine</h3>
+        <p>Di chuyển góc giữa hai vector đơn vị 2D. Embedding PhoBERT dùng không gian nhiều chiều.</p>
+        <div class="cosine-demo">
+          <svg class="cosine-diagram" viewBox="0 0 180 180" role="img" aria-labelledby="cosine-title">
+            <title id="cosine-title">Hai vector cùng điểm gốc</title>
+            <circle cx="90" cy="90" r="62" class="vector-circle"/>
+            <path d="M20 90H160M90 20V160" class="vector-axis"/>
+            <line x1="121" x2="121" y1="90" y2="36" id="cosine-projection" class="vector-arc"/>
+            <path d="M90 90L152 90" class="vector-first"/>
+            <path id="cosine-arc" class="vector-arc"/>
+            <line x1="90" y1="90" x2="121" y2="36" id="cosine-vector" class="vector-second"/>
+            <circle cx="90" cy="90" r="3" class="vector-origin"/>
+            <text x="156" y="85" class="vector-first-label">A</text>
+            <text x="125" y="30" id="cosine-vector-label" class="vector-second-label">B</text>
+          </svg>
+          <div>
+            <label class="slider-label" for="cosine-angle">Góc <output id="cosine-degrees">60°</output></label>
+            <input id="cosine-angle" type="range" min="0" max="180" value="60">
+            <p class="algorithm-value"><span>Cosine</span><output id="cosine-value">0,500</output></p>
+            <p class="academic-caption" id="cosine-components"></p>
+            <p class="academic-caption" id="cosine-interpretation"></p>
+          </div>
+        </div>
+      </article>
+      <article class="algorithm-card">
+        <h3>SimCSE và học tương phản</h3>
+        <p>Di chuyển điểm dương về phía câu neo và tách điểm âm. Hình dùng tọa độ 2D minh họa mục tiêu huấn luyện.</p>
+        <label>Loại cặp <select id="contrastive-kind">
+          <option value="unsupervised">Không giám sát · dropout</option>
+          <option value="supervised">Có giám sát · suy diễn</option>
+        </select></label>
+        <div class="contrastive-demo">
+          <svg viewBox="0 0 220 132" role="img" aria-labelledby="contrastive-title">
+            <title id="contrastive-title">Vị trí minh họa của câu neo, cặp dương và cặp âm</title>
+            <path d="M24 33L193 33M24 66L193 66M24 99L193 99M64 18V114M108 18V114M152 18V114" class="vector-axis"/>
+            <line x1="46" y1="67" id="contrastive-guide-positive" class="contrastive-positive"/>
+            <line x1="46" y1="67" id="contrastive-guide-negative" class="contrastive-negative"/>
+            <g class="contrastive-anchor" transform="translate(46 67)"><circle r="9"/><text text-anchor="middle" y="4">N</text></g>
+            <g class="contrastive-positive" id="contrastive-positive"><circle r="9"/><text text-anchor="middle" y="4">+</text></g>
+            <g class="contrastive-negative" id="contrastive-negative"><rect x="-8" y="-8" width="16" height="16" rx="2"/><text text-anchor="middle" y="4">−</text></g>
+          </svg>
+          <div id="contrastive-pairs" class="lesson-readout" aria-live="polite"></div>
+        </div>
+        <label for="contrastive-stage">Tiến độ minh họa</label>
+        <input id="contrastive-stage" type="range" min="0" max="100" value="0">
+      </article>
+      <article class="algorithm-card infonce-card">
+        <h3>InfoNCE và nhiệt độ</h3>
+        <p>Chọn một hàng trong ma trận cosine minh họa. Thay τ để xem logit, phân phối softmax và loss của hàng đó.</p>
+        <div class="academic-pair">
+          <div>
+            <label>Câu neo <select id="infonce-anchor">
+              <option value="0">Neo A</option><option value="1">Neo B</option>
+            </select></label>
+            <table class="academic-table infonce-matrix">
+              <caption>Ma trận cosine minh họa</caption>
+              <thead><tr><th scope="col">Neo</th><th scope="col">Ứng viên A</th><th scope="col">Ứng viên B</th><th scope="col">Ứng viên C</th></tr></thead>
+              <tbody id="infonce-matrix"></tbody>
+            </table>
+          </div>
+          <div>
+        <label class="slider-label" for="temperature">Nhiệt độ τ <output id="temperature-value">0,20</output></label>
+        <input id="temperature" type="range" min="0.05" max="1" step="0.05" value="0.2">
+        <table class="academic-table">
+          <thead><tr><th scope="col">Ứng viên</th><th scope="col">Cosine</th><th scope="col">Logit</th><th scope="col">Softmax</th></tr></thead>
+          <tbody id="infonce-values"></tbody>
+        </table>
+        <p class="algorithm-value"><span>InfoNCE = −log p(cặp dương)</span><output id="infonce-loss"></output></p>
+          </div>
+        </div>
+      </article>
+    </div>
+    <details class="academic-disclosure chunk-demo">
+      <summary>Chia đoạn có ảnh hưởng gì?</summary>
+      <p>Chọn cửa sổ để đối chiếu với phần chữ trích từ văn bản minh họa. Ứng dụng thực chia theo Điều/Khoản và giới hạn token của encoder.</p>
+      <ol class="document-stages" aria-label="Giai đoạn chuẩn bị tài liệu"><li>Tài liệu</li><li>Lớp chữ</li><li>Điều/Khoản</li><li>Đoạn</li><li>Vị trí nguồn</li><li>Chỉ mục</li></ol>
+      <label>Định dạng <select id="chunk-format"><option value="pdf">PDF có lớp chữ</option><option value="txt">TXT</option></select></label>
+      <label>Cửa sổ
+        <select id="chunk-size"><option value="6">6 từ</option><option value="9">9 từ</option></select>
+      </label>
+      <label><input type="checkbox" id="chunk-overlap" checked> Chồng lấn hai từ</label>
+      <div class="academic-pair">
+        <div class="lesson-readout" id="chunk-source"></div>
+        <div><ol id="chunk-windows"></ol><p class="academic-caption" id="chunk-selection" aria-live="polite"></p></div>
+      </div>
+    </details>
+  </section>
+</section>
+
+<section class="academic-page" id="thuc-nghiem" aria-labelledby="research-heading" hidden>
+  <div class="academic-heading">
+    <div>
+      <p class="academic-kicker">ĐÁNH GIÁ VÀ TÁI LẬP</p>
+      <h1 id="research-heading" tabindex="-1">Thực nghiệm</h1>
+      <p>Đọc kết quả theo tập, đơn vị đánh giá và cấu hình đã công bố.</p>
+    </div>
+    <label class="experiment-select" for="research-select">Nội dung đánh giá <select id="research-select"></select></label>
+  </div>
+  <div class="research-layout">
+    <section class="algorithm-card research-view" id="research-view" aria-label="Số liệu theo nội dung đánh giá"></section>
+    <aside id="research-reading" aria-label="Diễn giải và nguồn số liệu"></aside>
+  </div>
+  <div class="academic-pair metric-definitions">
+    <section><h2>Hit@1 và MRR@10</h2><p>Hit@1 đếm tỷ lệ câu có kết quả đầu chứa nhãn. MRR@10 lấy trung bình nghịch đảo vị trí nhãn đầu tiên trong mười hạng, với giá trị 0 khi không gặp nhãn.</p></section>
+    <section><h2>Spearman</h2><p>Tương quan Spearman đo mức đồng thuận về thứ tự giữa độ giống do mô hình tính và nhãn của bộ STS.</p></section>
+  </div>
+</section>
+
+<section class="academic-page" id="ve-du-an" aria-labelledby="about-heading" hidden>
+  <div class="academic-heading">
+    <div>
+      <p class="academic-kicker">MACHINE LEARNING LAB 03 · NHÓM 14</p>
+      <h1 id="about-heading" tabindex="-1">Về UniSearch-SimCSE</h1>
+      <p>Ứng dụng tìm đoạn trong quy chế đào tạo để sinh viên đọc và kiểm chứng nguồn.</p>
+    </div>
+  </div>
+  <div class="academic-pair project-brief">
+    <section><h2>Tra cứu trong văn bản</h2><p>Sinh viên chọn khóa, hệ đào tạo hoặc tài liệu để tìm căn cứ và đối chiếu đến Điều/Khoản, trang PDF hoặc dòng TXT.</p></section>
+    <section><h2>Đánh giá biểu diễn câu</h2><p>Nhóm tái hiện kết quả STS tiếng Anh, kiểm chứng InfoNCE tự triển khai và so sánh ba phương pháp truy hồi quy chế tiếng Việt.</p></section>
+  </div>
+  <section class="academic-section" aria-labelledby="architecture-heading">
+    <h2 id="architecture-heading">Kiến trúc ứng dụng</h2>
+    <ol class="project-architecture">
+      <li><h3>Văn bản và vị trí</h3><p>Quy chế HCMUS 2021/2026, UIT–ViRHE4QA và PDF/TXT do người dùng chọn.</p></li>
+      <li><h3>Hai tín hiệu truy hồi</h3><p>BM25 tìm từ khóa. Checkpoint SimCSE-VN có sẵn nhận diện các cách diễn đạt gần nghĩa. Hybrid phối hợp hai điểm sau chuẩn hóa.</p></li>
+      <li><h3>Căn cứ và nguồn</h3><p>Phạm vi, dẫn chiếu và cảnh báo giúp xác định đoạn cần đọc. Ứng dụng giữ đường về đoạn truy xuất và nguồn đã biết.</p></li>
+    </ol>
+    <p><a href="#cach-hoat-dong">Xem quy trình từ câu hỏi đến nguồn</a></p>
+  </section>
+  <div class="academic-pair project-brief">
+    <section><h2>Kết quả và đóng góp</h2><p>Ứng dụng nối kết quả truy hồi với phần đọc và vị trí nguồn. <a href="#thuc-nghiem">Xem các kết quả STS, D1 và D2</a> theo từng tập và đơn vị đánh giá.</p></section>
+    <section><h2>Giới hạn khi sử dụng</h2><p>Độ gần nghĩa chưa xác nhận căn cứ đã đủ hoặc còn hiệu lực. QĐ 3087 dùng bản ChatGPT chép từ scan đã được nhóm hiệu đính. Thư viện tra phần chữ đọc được.</p></section>
+  </div>
+  <p class="project-team"><strong>Nhóm 14</strong> · Thái Quang Huy và Nguyễn Văn Minh · Khoa Công nghệ Thông tin, Trường Đại học Khoa học Tự nhiên, ĐHQG-HCM.</p>
+  <div class="academic-resources">
+    {{REPORT_LINK}}
+    <a href="https://aclanthology.org/2021.emnlp-main.552/">Paper SimCSE</a>
+    <a href="https://github.com/AIVIETNAM-AIO-Heart208/UniSearch-SimCSE/tree/main/docs/report">Nguồn báo cáo IEEE</a>
+    <a href="https://github.com/AIVIETNAM-AIO-Heart208/UniSearch-SimCSE">Repository</a>
+  </div>
+</section>

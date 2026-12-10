@@ -10,7 +10,12 @@
 #regulations:has(#d1-response .reading) #d1 .search-header,
 #regulations[data-d1-state="loading"] #d1 .search-header,
 #regulations[data-d1-state="draft"] #d1 .search-header {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    margin: 0;
 }
 #regulations:has(#d1-response .reading) #d1 .search-form,
 #regulations[data-d1-state="loading"] #d1 .search-form,

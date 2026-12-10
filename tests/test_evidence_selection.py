@@ -449,8 +449,10 @@ def test_renderers_distinguish_original_vs_guarded_a2_and_keep_conservative_warn
     assert "Xem đoạn truy xuất ban đầu" in primary
     assert "hcmus-qcdt-2026:dieu-16:0003" in primary
     assert "Cosine gốc / ưu tiên" in primary
-    assert "Độ tin cậy thấp ở đoạn truy xuất gốc" in notice
-    assert "Đã chọn Khoản căn cứ" in notice
+    assert "Độ khớp ngữ nghĩa thấp ở đoạn truy xuất gốc" in notice
+    assert "Đã chọn Khoản có căn cứ trong cùng Điều" in notice
+    assert "Đang mở Khoản" not in notice
+    assert 'data-weak-match="true"' in primary
     assert '<details class="topic-panel" open>' not in primary
 
     # Opt-out flag preserves raw output verbatim

@@ -100,7 +100,7 @@
     font-weight: 700;
 }
 
-/* Source Tabs — Segmented Pill Control (Centered in Header >= 1280px, Clean Row Below < 1280px) */
+/* Source tabs are a separate level under the product navigation. Measure the full row. */
 #source-tabs {
     border: 0 !important;
     background: transparent !important;
@@ -111,32 +111,19 @@
     background: transparent !important;
 }
 #source-tabs > .tab-wrapper {
-    background: var(--bg-subtle);
-    padding: 3px;
+    width: 100% !important;
+    background: transparent;
+    padding: 0;
     border-radius: var(--r-md);
     border: 0 !important;
-    margin-top: 10px;
+    margin: 6px 0 0;
     height: auto !important;
     max-width: 100%;
 }
-@media (min-width: 821px) and (max-width: 1279px) {
-    #source-tabs > .tab-wrapper {
-        width: fit-content;
-        margin: 8px 0 4px;
-    }
-}
-@media (min-width: 1280px) {
-    #source-tabs > .tab-wrapper {
-        position: relative;
-        z-index: 42;
-        width: fit-content;
-        margin: -47px auto 12px;
-    }
-}
 #source-tabs > .tab-wrapper [role="tab"] {
     color: var(--ink-secondary) !important;
-    background: transparent !important;
-    border: 1px solid transparent !important;
+    background: var(--bg-subtle) !important;
+    border: 1px solid var(--border-subtle) !important;
     border-radius: 7px !important;
     min-height: 34px;
     padding: 5px 14px !important;

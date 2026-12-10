@@ -29,10 +29,12 @@ from simcse_lab.retrieval.ingest import _CLAUSE, article_chunks, clause_spans
 from simcse_lab.retrieval.search import RetrievalIndex
 
 if __package__:
+    from .academic import academic_content, navigation
     from .evidence_selection import SelectionDecision, fold_vi, query_list_intent, select_evidence
     from .evidence_selection import is_heading_only as _heading_only
     from .source_context import condition_readings, explicit_readings, is_indirect_evidence, procedure_readings
 else:
+    from academic import academic_content, navigation
     from evidence_selection import SelectionDecision, fold_vi, query_list_intent, select_evidence
     from evidence_selection import is_heading_only as _heading_only
     from source_context import condition_readings, explicit_readings, is_indirect_evidence, procedure_readings
@@ -201,8 +203,27 @@ def _scope_line(scope, question) -> str:
 
 def _result_reason(text: str, technical: str = "") -> str:
     return (f'<details class="read-more result-reason"><summary><span class="drawer-summary-left">'
-            f'{_SVG_SLIDERS} Vì sao có kết quả này &amp; chi tiết nguồn</span>{_SVG_CHEVRON}</summary>'
-            f'<div class="drawer-body">{technical}<p>{escape(text)}</p></div></details>')
+            f'{_SVG_SLIDERS} Vì sao có kết quả này?</span>{_SVG_CHEVRON}</summary>'
+            f'<div class="drawer-body"><p>{escape(text)}</p>{technical}</div></details>')
+
+
+def _a2_notice(opened: bool) -> str:
+    if opened:
+        return "Đang mở Khoản có căn cứ trong cùng Điều. Xem điểm và đoạn truy xuất gốc trong phần giải thích."
+    return "Đã chọn Khoản có căn cứ trong cùng Điều. Mở thẻ để đối chiếu với đoạn truy xuất gốc."
+
+
+def _chunk_identifiers(original_id: str, displayed_id: str) -> str:
+    def row(label, value):
+        return (f'<p><strong>{label}</strong><code>{escape(value)}</code>'
+                f'<button type="button" class="copy-chunk-id" aria-label="Sao chép {label.lower()}">'
+                'Sao chép</button></p>')
+
+    if original_id == displayed_id:
+        details = row("Mã đoạn", original_id)
+    else:
+        details = row("Mã đoạn truy xuất", original_id) + row("Mã đoạn đang đọc", displayed_id)
+    return f'<details class="result-identifiers"><summary>Mã đoạn kỹ thuật</summary>{details}</details>'
 
 
 def _display_score(score: float, places: int) -> str:
@@ -398,6 +419,13 @@ def _supporting_readings(index, group, sources, question, cohort):
             body += ('<p>Nếu các trích đoạn chưa nêu đủ thành phần hồ sơ hoặc lịch nộp, '
                      'xem thông báo của Trường cho đợt áp dụng, nếu có.</p>')
         bodies.append(f'<aside class="passage" data-evidence-kind="{kind}"><h3>{label}</h3>{body}</aside>')
+    if selected[0] == "hcmus-qcdt-2021:dieu-17:khoan-3":
+        # The verified clause specifies the semester of submission at point f.
+        catalog = source_link("https://hcmus.edu.vn/phong-dao-tao/", "thông báo của Phòng Đào tạo")
+        bodies.append(
+            '<p class="scope-guidance" data-evidence-kind="dossier-limit">Khoản này nêu thời điểm nộp hồ sơ. '
+            f'Để xác định thành phần hồ sơ và nơi nộp cho đợt xét tốt nghiệp, hãy xem {catalog}.</p>'
+        )
     return transition + caution, "".join(bodies) + _reference_details(cited, index, sources, cohort)
 
 
@@ -656,17 +684,16 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
             technical = (
                 f'{metrics_grid}'
                 f'<p class="tech-meta-line">Phương pháp {escape(rank_method)} · Hạng Điều trước xử lý {raw_position} · '
-                f'{_citation(original)} của {escape(_edition(original))} · Mã đoạn: <code>{escape(original_id)}</code></p>'
+                f'{_citation(original)} của {escape(_edition(original))}.</p>'
             )
             if rank_method == "Hybrid":
                 technical += ("<p class=\"tech-meta-line\">Điểm xếp hạng Điều kết hợp cực đại BM25 và SimCSE-VN trong Điều. "
-                              "Đoạn tìm được dùng hai điểm trên cùng đoạn.</p>")
+                              "Hai cực đại có thể đến từ hai đoạn khác nhau. Điểm của đoạn tính trên hai tín hiệu của cùng đoạn.</p>")
             if direct:
                 threshold_note = (" Thẻ ưu tiên đầu vẫn được mở dù dưới ngưỡng cảnh báo."
                                   if number == 1 and below_threshold else "")
                 technical += (f'<p class="tech-meta-line">{escape(_graduation_reason(primary, cohort))} '
-                              f'Đoạn gốc theo {escape(rank_method)}: {_citation(original)} '
-                              f'<code>{escape(original_id)}</code>.{threshold_note}</p>')
+                              f'Đoạn gốc theo {escape(rank_method)}: {_citation(original)}.{threshold_note}</p>')
                 if retrieved_chunk is not None:
                     technical += ('<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
                                   f'{_edition_body(original, index, sources=sources, include_toc=False)}</details>')
@@ -677,15 +704,13 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
                     f'<p class="tech-meta-line"><strong>Chọn lọc căn cứ thận trọng (Guarded A2 · {escape(decision.rule)}):</strong> '
                     f'{escape(decision.reason)}{escape(shared_note)} '
                     f'Đoạn gốc theo {escape(rank_method)}: {_citation(dec_orig)} của {escape(_edition(dec_orig))} '
-                    f'<code>{escape(dec_orig["chunk_id"])}</code> '
                     f'(cosine {_display_score(decision.original_cosine, 2)}); '
                     f'đoạn ưu tiên trong chỉ mục: {_citation(primary)} của {escape(_edition(primary))} '
-                    f'<code>{escape(primary["chunk_id"])}</code> '
                     f'(cosine {_display_score(decision.selected_cosine, 2)}).</p>'
                     '<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
                     f'{_edition_body(dec_orig, index, sources=sources, include_toc=False, raw_excerpt=True)}</details>'
                 )
-            technical += _source_tech_note(primary)
+            technical += _source_tech_note(primary) + _chunk_identifiers(original_id, primary["chunk_id"])
             if scores is not None:
                 if retrieved_chunk is not None:
                     orig_ref = _plain_citation(cos_source)
@@ -846,13 +871,11 @@ def render_groups(groups, index=None, *, expand_first: bool = True, question: st
         scope_label = _scope_line(scope_label, question)
         if cohort not in (ALL, "K26 trở đi"):
             transition = source_link(TRANSITION["notice"], "Hướng dẫn áp dụng cho K2025 trở về trước")
-            scope_label += ('<p class="scope-guidance">Theo Điều 27 Quy chế 2026, Trường lựa chọn áp dụng '
-                            f'quy định mới có lợi hơn. {transition} là nguồn bổ sung ngoài chỉ mục, '
-                            'cần đọc cùng khi xác định quy định đang áp dụng.</p>')
-        elif cohort == "K26 trở đi":
-            scope_label += '<p class="scope-guidance">Chọn Tra cứu chung để đối chiếu hai bản.</p>'
+            scope_label += ('<p class="scope-guidance">Theo Điều 27, Trường lựa chọn áp dụng quy định mới '
+                            f'có lợi hơn. Đối chiếu {transition} (ngoài chỉ mục).</p>')
     notice_class = "match-notice info-notice" if warning_tone == "info" else "match-notice"
-    notice = f'<p class="{notice_class}" role="status">{escape(warning)}</p>' if warning else ""
+    match_flag = ' data-weak-match="true"' if below_threshold else ""
+    notice = f'<p class="{notice_class}" role="status"{match_flag}>{escape(warning)}</p>' if warning else ""
     workspace = (
         f'<div class="folio-workspace" data-active-rank="1">'
         f'<aside class="folio-rail" aria-label="Danh sách kết quả xếp hạng">'
@@ -952,10 +975,10 @@ def _method_results(index, ranked, citations, scores, *, method, edition, cohort
     elif low_confidence:
         if first_dec is not None and cosine >= threshold > first_dec.original_cosine:
             orig_ref = _plain_citation(index.by_chunk[first_dec.original_chunk_id])
-            notice = (f"Độ tin cậy thấp ở đoạn truy xuất gốc của {method} "
+            notice = (f"Độ khớp ngữ nghĩa thấp ở đoạn truy xuất gốc của {method} "
                       f"({_edition(first)}, {orig_ref}). Hãy đối chiếu văn bản gốc.")
         else:
-            notice = (f"Độ tin cậy thấp đối với trích đoạn hạng đầu của {method} "
+            notice = (f"Độ khớp ngữ nghĩa thấp đối với trích đoạn hạng đầu của {method} "
                       f"({_edition(first)}, {_plain_citation(first)}). Hãy đối chiếu văn bản gốc.")
     else:
         notice = ""
@@ -967,8 +990,7 @@ def _method_results(index, ranked, citations, scores, *, method, edition, cohort
     if direct:
         notice = (notice + " Mở Khoản liệt kê điều kiện xét và công nhận tốt nghiệp theo ưu tiên hiển thị.").strip()
     elif first_dec is not None:
-        notice = (notice + " Đã chọn Khoản căn cứ trong cùng Điều theo Guarded A2. "
-                  "Xem điểm và đoạn truy xuất gốc trong phần giải thích.").strip()
+        notice = (notice + " " + _a2_notice(not low_confidence)).strip()
     if citations:
         original_groups, _ = _cohort_groups(index, ranked, edition, keywords=keywords)
         prioritized = {chunk["chunk_id"] for i, group in enumerate(groups)
@@ -1131,7 +1153,9 @@ def _d1_result(index, item, rank, expanded, sources, scores, method,
                 evidence_note = "Chưa xác minh được toàn văn Khoản ngoài phần có trong đoạn nguồn ViRHE4QA."
         else:
             evidence_note = "Chưa xác minh được toàn văn Khoản. Chỉ hiển thị đoạn đã lập chỉ mục."
-    excerpt = '<p class="d1-match heading-note-inline">Khớp tiêu đề Điều.</p>' if heading_only else ""
+    excerpt = ('<p class="d1-match heading-note-inline">Đoạn truy xuất khớp tiêu đề Điều. '
+               'Cosine đo độ gần nghĩa của tiêu đề. '
+               'Mở đoạn nguồn để đọc các Khoản.</p>') if heading_only else ""
     if evidence_note:
         excerpt += f'<p class="scope-guidance">{escape(evidence_note)}</p>'
     excerpt += f'<p class="d1-text">{escape(passage_text)}</p>'
@@ -1156,8 +1180,6 @@ def _d1_result(index, item, rank, expanded, sources, scores, method,
             f'<span class="metric-val">{_rank_badge(method, rank_score)}</span></div>'
             f'<div class="metric-tile"><span class="metric-label">Cosine gốc / ưu tiên</span>'
             f'<span class="metric-val">{escape(f"{orig_cos_str} / {sel_cos_str}")}</span></div>'
-            f'<div class="metric-tile"><span class="metric-label">Mã đoạn</span>'
-            f'<span class="metric-val metric-code"><code>{escape(chunk_id)}</code></span></div>'
             f'</div>'
         )
         shared_note = (f" Từ khóa trọng tâm trùng khớp: {', '.join(active_dec.shared_terms)}."
@@ -1170,10 +1192,10 @@ def _d1_result(index, item, rank, expanded, sources, scores, method,
             f'{metrics_grid}'
             f'<p class="tech-meta-line"><strong>Chọn lọc căn cứ thận trọng (Guarded A2 · {escape(active_dec.rule)}):</strong> '
             f'{escape(active_dec.reason)}{escape(shared_note)} '
-            f'Đoạn gốc theo {escape(method)}: {escape(orig_ref)} <code>{escape(orig_chunk["chunk_id"])}</code> '
-            f'(cosine {orig_cos_str}). Đoạn ưu tiên trong chỉ mục: {escape(sel_ref)} <code>{escape(chunk_id)}</code> '
+            f'Đoạn gốc theo {escape(method)}: {escape(orig_ref)} '
+            f'(cosine {orig_cos_str}). Đoạn ưu tiên trong chỉ mục: {escape(sel_ref)} '
             f'(cosine {sel_cos_str}).</p>'
-            f'{orig_excerpt_html}{tech_source}'
+            f'{orig_excerpt_html}{tech_source}{_chunk_identifiers(orig_chunk["chunk_id"], chunk_id)}'
         )
         orig_subject = (f"tiêu đề Điều truy xuất ban đầu ({orig_ref})" if _heading_only(orig_chunk)
                         else f"đoạn truy xuất ban đầu ({orig_ref})")
@@ -1190,11 +1212,9 @@ def _d1_result(index, item, rank, expanded, sources, scores, method,
             f'<span class="metric-val">{_rank_badge(method, rank_score)}</span></div>'
             f'<div class="metric-tile"><span class="metric-label">Cosine</span>'
             f'<span class="metric-val">{escape(_display_score(cos_val, 2))}</span></div>'
-            f'<div class="metric-tile"><span class="metric-label">Mã đoạn</span>'
-            f'<span class="metric-val metric-code"><code>{escape(chunk_id)}</code></span></div>'
             f'</div>'
         )
-        technical = f'{metrics_grid}<p class="tech-meta-line">Phương pháp {escape(method)} · <code>{escape(chunk_id)}</code></p>{tech_source}'
+        technical = f'{metrics_grid}{tech_source}{_chunk_identifiers(chunk_id, chunk_id)}'
         reason_html = _score_reason(cos_val, heading=heading_only, keywords=method == "BM25", technical=technical)
     if heading_only:
         sub_tags.append('<span class="signal-tag is-neutral">Khớp tiêu đề Điều</span>')
@@ -1309,8 +1329,7 @@ def _d1_panel(get_index, weight, threshold):
         if first_dec is not None:
             if threshold is not None and confident:
                 warning_cls = "match-notice info-notice"
-            notice = (notice + " Đã chọn Khoản căn cứ trong cùng Điều theo Guarded A2. "
-                      "Xem điểm và đoạn truy xuất gốc trong phần giải thích.").strip()
+            notice = (notice + " " + _a2_notice(confident)).strip()
         method = _rank_method(weight)
         built = [_d1_result(index, item, i, confident and i == 1, sources, scores, method,
                             decision=decisions.get(item[0]))
@@ -1336,10 +1355,10 @@ def _hcmus_panel(index, weight, threshold, sources):
     import gradio as gr
 
     gr.HTML(
-        '<header class="search-header" lang="vi">'
+        '<header class="search-header hcmus-search-header" lang="vi">'
         '<p class="entry-eyebrow">Đại học Khoa học Tự nhiên · ĐHQG-HCM</p>'
         '<h1>Quy chế đào tạo trình độ đại học</h1>'
-        '<p class="intro">Chọn khóa tuyển sinh để áp dụng đúng phiên bản quy chế (2021 hoặc 2026), '
+        '<p class="intro">Chọn khóa tuyển sinh để tìm phiên bản quy chế liên quan (2021 hoặc 2026), '
         'hoặc dùng Tra cứu chung để đối chiếu cả hai bản. '
         + source_link("https://ttpc.hcmus.edu.vn/he-thong-van-ban-quan-ly-noi-bo/",
                       "Tra văn bản khác của Trường") + '</p></header>',
@@ -1381,7 +1400,7 @@ def _hcmus_panel(index, weight, threshold, sources):
     samples = (
         ("Điểm trung bình tích lũy được tính thế nào?", "Công thức tính điểm trung bình, bảng xếp loại & QĐ 91"),
         ("Điều kiện xét công nhận tốt nghiệp là gì?", "Điều kiện xét tốt nghiệp theo khóa K21–K25 hoặc K26 trở đi"),
-        ("Khi nào sinh viên được hoãn thi?", "Điều kiện điểm I, thời hạn nộp đơn 05 ngày làm việc"),
+        ("Khi nào sinh viên được hoãn thi?", "Điểm I, nộp đơn và thời hạn theo quy chế"),
         ("Quy định tổ chức lớp học phần và lấy ý kiến phản hồi ở Điều 8?", "Lớp học phần, lớp sinh hoạt và công khai phản hồi"),
     )
     buttons = "".join(
@@ -1405,25 +1424,29 @@ def _hcmus_panel(index, weight, threshold, sources):
           outputs=[results, baseline, status], api_name="search", trigger_mode="always_last")
 
 
-def create_demo(index, weight=None, threshold=None, *, get_d1_index=None, library=None, sources=None):
+def create_demo(index, weight=None, threshold=None, *, get_d1_index=None, library=None, sources=None,
+                report_link=""):
     import gradio as gr
 
     # Load the local sheet verbatim. Gradio's component scoping rewrites selectors
     # inside :is() and cannot reach the outer mobile page padding.
-    stylesheet = Path(__file__).with_name("search.css").read_text(encoding="utf-8")
-    stylesheet += Path(__file__).with_name("selectors.css").read_text(encoding="utf-8")
+    styles = ["search.css", "selectors.css"]
+    scripts = ["search.js"]
     if get_d1_index is not None or library is not None:
-        stylesheet += Path(__file__).with_name("d1.css").read_text(encoding="utf-8")
-    interaction = Path(__file__).with_name("search.js").read_text(encoding="utf-8")
+        styles.append("d1.css")
     if library is not None:
         if __package__:
             from .document_library import document_library_panel
         else:
             from document_library import document_library_panel
 
-        stylesheet += Path(__file__).with_name("library.css").read_text(encoding="utf-8")
-        library_js = Path(__file__).with_name("library.js").read_text(encoding="utf-8")
-        interaction = f"() => {{ ({interaction})(); ({library_js})(); }}"
+        styles.append("library.css")
+        scripts.append("library.js")
+    styles.append("academic.css")
+    scripts.append("academic.js")
+    stylesheet = "\n".join(Path(__file__).with_name(name).read_text(encoding="utf-8") for name in styles)
+    callbacks = [Path(__file__).with_name(name).read_text(encoding="utf-8") for name in scripts]
+    interaction = "() => { " + "\n".join(f"({callback})();" for callback in callbacks) + " }"
     settings = json.dumps({"weight": weight, "threshold": threshold}, allow_nan=False)
     theme_boot = (
         '<script>(()=>{const k="unisearch_theme_v1";let s=null;'
@@ -1440,10 +1463,10 @@ def create_demo(index, weight=None, threshold=None, *, get_d1_index=None, librar
         '<div class="brand-group">'
         f'<div class="brand-mark">{_SVG_BRAND}</div>'
         '<div class="brand-text">'
-        '<strong>UniSearch</strong>'
+        '<strong>UniSearch-SimCSE</strong>'
         '<span class="brand-divider" aria-hidden="true"></span>'
         '<span class="brand-tagline">Tra cứu quy chế học vụ</span>'
-        '</div></div>'
+        f'</div></div>{navigation()}'
         '<div class="header-actions">'
         '<a class="header-link" href="https://ttpc.hcmus.edu.vn/he-thong-van-ban-quan-ly-noi-bo/" '
         f'target="_blank" rel="noopener noreferrer">Văn bản Trường {_SVG_EXT}</a>'
@@ -1451,24 +1474,27 @@ def create_demo(index, weight=None, threshold=None, *, get_d1_index=None, librar
         f'aria-label="Chuyển giao diện Sáng hoặc Tối">{_SVG_MOON}{_SVG_SUN}<span id="theme-label">Tối</span></button>'
         '</div></header>'
         '<div id="folio-live-announcer" class="sr-only" role="status" aria-live="polite"></div>'
-        '<div id="main-workspace" tabindex="-1"></div>'
     )
-    with gr.Blocks(title="UniSearch – Tra cứu quy chế đào tạo", theme=gr.themes.Base(), head=head,
-                   js=interaction) as demo:
+    with gr.Blocks(title="UniSearch-SimCSE – Tra cứu quy chế đào tạo", theme=gr.themes.Base(), head=head,
+                   js=interaction, analytics_enabled=False) as demo:
         with gr.Column(elem_id="regulations"):
             gr.HTML(header_html, padding=False, container=False)
-            if get_d1_index is None and library is None:
-                _hcmus_panel(index, weight, threshold, sources)
-            else:
-                with gr.Tabs(selected="hcmus", elem_id="source-tabs"):
-                    with gr.Tab("HCMUS", id="hcmus"):
+            with gr.Column(elem_id="main-workspace"):
+                with gr.Column(elem_id="tra-cuu"):
+                    if get_d1_index is None and library is None:
                         _hcmus_panel(index, weight, threshold, sources)
-                    if get_d1_index is not None:
-                        with gr.Tab("Quy chế UIT (ViRHE4QA)", id="d1", render_children=True):
-                            _d1_panel(get_d1_index, weight, threshold)
-                    if library is not None:
-                        with gr.Tab("Tài liệu của tôi", id="library", elem_id="library-tab", render_children=True):
-                            document_library_panel(demo, library, weight if weight is not None else 0.6)
+                    else:
+                        with gr.Tabs(selected="hcmus", elem_id="source-tabs"):
+                            with gr.Tab("HCMUS", id="hcmus"):
+                                _hcmus_panel(index, weight, threshold, sources)
+                            if get_d1_index is not None:
+                                with gr.Tab("Quy chế UIT (ViRHE4QA)", id="d1", render_children=True):
+                                    _d1_panel(get_d1_index, weight, threshold)
+                            if library is not None:
+                                with gr.Tab("Tài liệu của tôi", id="library", elem_id="library-tab", render_children=True):
+                                    document_library_panel(demo, library, weight if weight is not None else 0.6)
+                gr.HTML(academic_content(report_link=report_link), elem_id="academic-content",
+                        padding=False, container=False)
     return demo
 
 
@@ -1685,12 +1711,23 @@ def main():
         # Serve HCMUS while the second corpus is being loaded or encoded.
         d1 = worker.submit(_prepare_d1) if d1_chunks else None
         library = DocumentLibrary(args.library_path, encoder)
-        sources = load_article_sources(Path(__file__).resolve().parents[1],
-                                       {chunk["doc_id"] for chunk in chunks if "doc_id" in chunk})
+        project_root = Path(__file__).resolve().parents[1]
+        sources = load_article_sources(project_root, {chunk["doc_id"] for chunk in chunks if "doc_id" in chunk})
+        report = project_root / "docs/report/build/main.pdf"
+        routes = [library_pdf_route(library)]
+        report_available = report.is_file()
+        if report_available:
+            from starlette.responses import Response
+            from starlette.routing import Route
+
+            def open_report(_request):
+                return Response(report.read_bytes(), media_type="application/pdf")
+
+            routes.append(Route("/academic-report.pdf", open_report))
         demo = create_demo(index, args.weight, args.threshold, get_d1_index=d1.result if d1 else None,
-                           library=library, sources=sources)
+                           library=library, sources=sources, report_link="./academic-report.pdf" if report_available else "")
         demo.launch(server_name="127.0.0.1", share=False, max_file_size=MAX_BYTES,
-                    app_kwargs={"routes": [library_pdf_route(library)]})
+                    app_kwargs={"routes": routes})
 
 
 if __name__ == "__main__":

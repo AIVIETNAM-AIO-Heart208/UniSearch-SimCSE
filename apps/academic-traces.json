@@ -1,0 +1,440 @@
+[
+  {
+    "schema_version": 1,
+    "provenance": {
+      "commit": "f7ffa5f7a6a6fdb87e6d3b07f61055af7015c926",
+      "corpus_sha256": "c0597378bbc9699dbdc6ee073857b796a9e118ff70e59523e5d2a41f09b9e1e1",
+      "model_revision": "608779b86741a8acd8c8d38132974ff04086b138",
+      "renderer_sha256": "b9df9cdb47b4e56c8681a132038a0638ed03da2527fa0e2971d5c39871392ee2",
+      "capture_ms": 1621.7,
+      "timing_scope": "CPU · tính tín hiệu một lần và xuất ba phương pháp với các biến thể hiển thị"
+    },
+    "config": {
+      "weight": 0.6,
+      "threshold": 0.6201629042625427
+    },
+    "query": {
+      "text": "Điều kiện xét công nhận tốt nghiệp là gì?",
+      "scope": "K24",
+      "normalized": "Điều kiện xét công nhận tốt nghiệp là gì?",
+      "terms": [
+        "điều_kiện",
+        "xét",
+        "công_nhận",
+        "tốt_nghiệp",
+        "là",
+        "gì",
+        "?"
+      ],
+      "subwords": [
+        "<s>",
+        "Điều_kiện",
+        "xét",
+        "công_nhận",
+        "tốt_nghiệp",
+        "là",
+        "gì",
+        "?",
+        "</s>"
+      ],
+      "matched_terms": [
+        "công_nhận",
+        "tốt_nghiệp",
+        "xét",
+        "điều_kiện"
+      ]
+    },
+    "example_chunk": {
+      "id": "hcmus-qcdt-2021:dieu-17:0003",
+      "article": "Quy chế 2021 · Điều 17 · Khoản 3",
+      "excerpt": "3. Sinh viên được xét và công nhận tốt nghiệp khi có đủ các điều kiện sau:\r\n      a) Cho đến thời điểm xét tốt nghiệp không bị truy cứu trách nhiệm hình sự hoặc\r\nkhông đang trong thời gian bị kỷ luật ở mức đình chỉ học tập;\r\n      b) Tích lũy đủ số học phần và tổng số tín chỉ theo quy định của chương trình\r\nđào tạo;\r\n      c) Đã hoàn tất đủ các học phần Giáo dục quốc phòng (có chứng chỉ GDQP- An\r\nninh) và Giáo dục thể chất;\r\n      d) Đạt chuẩn trình độ ngoại ngữ theo quy định của Trường;\r\n      e) Đạt chuẩn trình độ tin học theo quy định trong các chương trình đào tạo của\r\nTrường;\r\n      f) Sinh viên đã đủ điều kiện tốt nghiệp ở học kỳ nào phải nộp hồ sơ xét tốt\r\nnghiệp ở học kỳ đó. Sinh viên được phép xin hủy điểm đối với các học phần tự chọn\r\nnếu không ảnh hưởng đến điều kiện được công nhận tốt nghiệp.",
+      "start": 33205,
+      "end": 34020
+    },
+    "normalization": {
+      "groups": 51,
+      "bm25": [
+        0.0,
+        11.134321135243235
+      ],
+      "dense": [
+        0.4081958532333374,
+        0.8111346960067749
+      ]
+    },
+    "candidates": [
+      {
+        "article_id": "hcmus-qcdt-2026:dieu-19",
+        "article": "Quy chế 2026 · Điều 19",
+        "in_scope": false,
+        "bm25_scaled": 1.0,
+        "dense_scaled": 0.8676116003805809,
+        "bm25": {
+          "rank": 1,
+          "score": 11.134321135243235,
+          "chunk": "hcmus-qcdt-2026:dieu-19:0006"
+        },
+        "dense": {
+          "rank": 4,
+          "score": 0.7577902674674988,
+          "chunk": "hcmus-qcdt-2026:dieu-19:0000"
+        },
+        "hybrid": {
+          "rank": 2,
+          "score": 0.9470446401522323,
+          "chunk": "hcmus-qcdt-2026:dieu-19:0006"
+        }
+      },
+      {
+        "article_id": "hcmus-qcdt-2021:dieu-17",
+        "article": "Quy chế 2021 · Điều 17",
+        "in_scope": true,
+        "bm25_scaled": 0.96139638476127,
+        "dense_scaled": 1.0,
+        "bm25": {
+          "rank": 2,
+          "score": 10.704496086193846,
+          "chunk": "hcmus-qcdt-2021:dieu-17:0006"
+        },
+        "dense": {
+          "rank": 1,
+          "score": 0.8111346960067749,
+          "chunk": "hcmus-qcdt-2021:dieu-17:0006"
+        },
+        "hybrid": {
+          "rank": 1,
+          "score": 0.976837830856762,
+          "chunk": "hcmus-qcdt-2021:dieu-17:0006"
+        }
+      },
+      {
+        "article_id": "hcmus-qcdt-2021:dieu-18",
+        "article": "Quy chế 2021 · Điều 18",
+        "in_scope": true,
+        "bm25_scaled": 0.8747421984952616,
+        "dense_scaled": 0.9145136706176392,
+        "bm25": {
+          "rank": 3,
+          "score": 9.739660548594925,
+          "chunk": "hcmus-qcdt-2021:dieu-18:0007"
+        },
+        "dense": {
+          "rank": 2,
+          "score": 0.7766889333724976,
+          "chunk": "hcmus-qcdt-2021:dieu-18:0000"
+        },
+        "hybrid": {
+          "rank": 3,
+          "score": 0.8906507873442127,
+          "chunk": "hcmus-qcdt-2021:dieu-18:0007"
+        }
+      },
+      {
+        "article_id": "hcmus-qcdt-2021:dieu-22",
+        "article": "Quy chế 2021 · Điều 22",
+        "in_scope": true,
+        "bm25_scaled": 0.7461967243292625,
+        "dense_scaled": 0.5945519003010565,
+        "bm25": {
+          "rank": 4,
+          "score": 8.308393958748578,
+          "chunk": "hcmus-qcdt-2021:dieu-22:0004"
+        },
+        "dense": {
+          "rank": 14,
+          "score": 0.6477639079093933,
+          "chunk": "hcmus-qcdt-2021:dieu-22:0001"
+        },
+        "hybrid": {
+          "rank": 4,
+          "score": 0.6855387947179801,
+          "chunk": "hcmus-qcdt-2021:dieu-22:0004"
+        }
+      },
+      {
+        "article_id": "hcmus-qcdt-2026:dieu-18",
+        "article": "Quy chế 2026 · Điều 18",
+        "in_scope": false,
+        "bm25_scaled": 0.45671873875388364,
+        "dense_scaled": 0.8772197594387852,
+        "bm25": {
+          "rank": 9,
+          "score": 5.0852531057690005,
+          "chunk": "hcmus-qcdt-2026:dieu-18:0004"
+        },
+        "dense": {
+          "rank": 3,
+          "score": 0.7616617679595947,
+          "chunk": "hcmus-qcdt-2026:dieu-18:0004"
+        },
+        "hybrid": {
+          "rank": 7,
+          "score": 0.6249191470278443,
+          "chunk": "hcmus-qcdt-2026:dieu-18:0004"
+        }
+      }
+    ],
+    "methods": {
+      "bm25": {
+        "original_id": "hcmus-qcdt-2021:dieu-17:0006",
+        "selected_id": "hcmus-qcdt-2021:dieu-17:0003",
+        "original_ref": "Quy chế 2021 · Điều 17 · Khoản 6",
+        "selected_ref": "Quy chế 2021 · Điều 17 · Khoản 3",
+        "original_excerpt": "6. Căn cứ kết quả xét tốt nghiệp và đề nghị của Hội đồng xét tốt nghiệp, Hiệu\r\ntrưởng ban hành quyết định công nhận tốt nghiệp cho những sinh viên đủ điều kiện\r\ntheo quy định.",
+        "displayed_excerpt": "3. Sinh viên được xét và công nhận tốt nghiệp khi có đủ các điều kiện sau: a) Cho đến thời điểm xét tốt nghiệp không bị truy cứu trách nhiệm hình sự hoặc không đang trong thời gian bị kỷ luật ở mức đình chỉ học tập; b) Tích lũy đủ số học phần và tổng số tín chỉ theo quy định của chương trình đào tạo; c) Đã hoàn tất đủ các học phần Giáo dục quốc phòng (có chứng chỉ GDQP- An ninh) và Giáo dục thể chất; d) Đạt chuẩn trình độ ngoại ngữ theo quy định của Trường; e) Đạt chuẩn trình độ tin học theo quy định trong các chương trình đào tạo của Trường; f) Sinh viên đã đủ điều kiện tốt nghiệp ở học kỳ nào phải nộp hồ sơ xét tốt nghiệp ở học kỳ đó. Sinh viên được phép xin hủy điểm đối với các học phần tự chọn nếu không ảnh hưởng đến điều kiện được công nhận tốt nghiệp.",
+        "opened": true,
+        "citation": "Điều 17 · Khoản 3 · Trang PDF 14",
+        "url": "https://www.ctda.hcmus.edu.vn/wp-content/uploads/2023/03/Quy-che-dao-tao-2021.pdf#page=14",
+        "warning": "Mở Khoản liệt kê điều kiện xét và công nhận tốt nghiệp theo ưu tiên hiển thị.",
+        "weak_match": false,
+        "rule": "D-37 · Mở Khoản điều kiện theo khóa"
+      },
+      "dense": {
+        "original_id": "hcmus-qcdt-2021:dieu-17:0006",
+        "selected_id": "hcmus-qcdt-2021:dieu-17:0003",
+        "original_ref": "Quy chế 2021 · Điều 17 · Khoản 6",
+        "selected_ref": "Quy chế 2021 · Điều 17 · Khoản 3",
+        "original_excerpt": "6. Căn cứ kết quả xét tốt nghiệp và đề nghị của Hội đồng xét tốt nghiệp, Hiệu\r\ntrưởng ban hành quyết định công nhận tốt nghiệp cho những sinh viên đủ điều kiện\r\ntheo quy định.",
+        "displayed_excerpt": "3. Sinh viên được xét và công nhận tốt nghiệp khi có đủ các điều kiện sau: a) Cho đến thời điểm xét tốt nghiệp không bị truy cứu trách nhiệm hình sự hoặc không đang trong thời gian bị kỷ luật ở mức đình chỉ học tập; b) Tích lũy đủ số học phần và tổng số tín chỉ theo quy định của chương trình đào tạo; c) Đã hoàn tất đủ các học phần Giáo dục quốc phòng (có chứng chỉ GDQP- An ninh) và Giáo dục thể chất; d) Đạt chuẩn trình độ ngoại ngữ theo quy định của Trường; e) Đạt chuẩn trình độ tin học theo quy định trong các chương trình đào tạo của Trường; f) Sinh viên đã đủ điều kiện tốt nghiệp ở học kỳ nào phải nộp hồ sơ xét tốt nghiệp ở học kỳ đó. Sinh viên được phép xin hủy điểm đối với các học phần tự chọn nếu không ảnh hưởng đến điều kiện được công nhận tốt nghiệp.",
+        "opened": true,
+        "citation": "Điều 17 · Khoản 3 · Trang PDF 14",
+        "url": "https://www.ctda.hcmus.edu.vn/wp-content/uploads/2023/03/Quy-che-dao-tao-2021.pdf#page=14",
+        "warning": "Mở Khoản liệt kê điều kiện xét và công nhận tốt nghiệp theo ưu tiên hiển thị.",
+        "weak_match": false,
+        "rule": "D-37 · Mở Khoản điều kiện theo khóa"
+      },
+      "hybrid": {
+        "original_id": "hcmus-qcdt-2021:dieu-17:0006",
+        "selected_id": "hcmus-qcdt-2021:dieu-17:0003",
+        "original_ref": "Quy chế 2021 · Điều 17 · Khoản 6",
+        "selected_ref": "Quy chế 2021 · Điều 17 · Khoản 3",
+        "original_excerpt": "6. Căn cứ kết quả xét tốt nghiệp và đề nghị của Hội đồng xét tốt nghiệp, Hiệu\r\ntrưởng ban hành quyết định công nhận tốt nghiệp cho những sinh viên đủ điều kiện\r\ntheo quy định.",
+        "displayed_excerpt": "3. Sinh viên được xét và công nhận tốt nghiệp khi có đủ các điều kiện sau: a) Cho đến thời điểm xét tốt nghiệp không bị truy cứu trách nhiệm hình sự hoặc không đang trong thời gian bị kỷ luật ở mức đình chỉ học tập; b) Tích lũy đủ số học phần và tổng số tín chỉ theo quy định của chương trình đào tạo; c) Đã hoàn tất đủ các học phần Giáo dục quốc phòng (có chứng chỉ GDQP- An ninh) và Giáo dục thể chất; d) Đạt chuẩn trình độ ngoại ngữ theo quy định của Trường; e) Đạt chuẩn trình độ tin học theo quy định trong các chương trình đào tạo của Trường; f) Sinh viên đã đủ điều kiện tốt nghiệp ở học kỳ nào phải nộp hồ sơ xét tốt nghiệp ở học kỳ đó. Sinh viên được phép xin hủy điểm đối với các học phần tự chọn nếu không ảnh hưởng đến điều kiện được công nhận tốt nghiệp.",
+        "opened": true,
+        "citation": "Điều 17 · Khoản 3 · Trang PDF 14",
+        "url": "https://www.ctda.hcmus.edu.vn/wp-content/uploads/2023/03/Quy-che-dao-tao-2021.pdf#page=14",
+        "warning": "Mở Khoản liệt kê điều kiện xét và công nhận tốt nghiệp theo ưu tiên hiển thị.",
+        "weak_match": false,
+        "rule": "D-37 · Mở Khoản điều kiện theo khóa"
+      }
+    }
+  },
+  {
+    "schema_version": 1,
+    "provenance": {
+      "commit": "f7ffa5f7a6a6fdb87e6d3b07f61055af7015c926",
+      "corpus_sha256": "c0597378bbc9699dbdc6ee073857b796a9e118ff70e59523e5d2a41f09b9e1e1",
+      "model_revision": "608779b86741a8acd8c8d38132974ff04086b138",
+      "renderer_sha256": "b9df9cdb47b4e56c8681a132038a0638ed03da2527fa0e2971d5c39871392ee2",
+      "capture_ms": 705.99,
+      "timing_scope": "CPU · tính tín hiệu một lần và xuất ba phương pháp với các biến thể hiển thị"
+    },
+    "config": {
+      "weight": 0.6,
+      "threshold": 0.6201629042625427
+    },
+    "query": {
+      "text": "Điều kiện xét công nhận tốt bằng tốt nghiệp",
+      "scope": "K26 trở đi",
+      "normalized": "Điều kiện xét công nhận tốt bằng tốt nghiệp",
+      "terms": [
+        "điều_kiện",
+        "xét",
+        "công_nhận",
+        "tốt",
+        "bằng",
+        "tốt_nghiệp"
+      ],
+      "subwords": [
+        "<s>",
+        "Điều_kiện",
+        "xét",
+        "công_nhận",
+        "tốt",
+        "bằng",
+        "tốt_nghiệp",
+        "</s>"
+      ],
+      "matched_terms": [
+        "công_nhận",
+        "tốt_nghiệp",
+        "xét",
+        "điều_kiện"
+      ]
+    },
+    "example_chunk": {
+      "id": "hcmus-qcdt-2026:dieu-19:0001",
+      "article": "Quy chế 2026 · Điều 19 · Khoản 1",
+      "excerpt": "1. Sinh viên được xét và công nhận tốt nghiệp khi có đủ các điều kiện sau:\n\na) Cho đến thời điểm xét tốt nghiệp không đang trong thời gian bị kỷ luật ở mức đình chỉ học tập;\n\nb) Tích lũy đủ số học phần và tổng số tín chỉ theo quy định của chương trình đào tạo và được xếp loại học lực từ trung bình trở lên;\n\nc) Đã hoàn tất đủ các học phần Giáo dục quốc phòng (có chứng chỉ GDQP- An ninh) và Giáo dục thể chất;\n\nd) Đạt chuẩn trình độ ngoại ngữ theo quy định của Trường:\n\ne) Đạt chuẩn trình độ tin học của chương trình đào tạo mà sinh viên theo học;\n\nf) Thỏa các quy định tại quy chế này.",
+      "start": 42946,
+      "end": 43533
+    },
+    "normalization": {
+      "groups": 51,
+      "bm25": [
+        0.0,
+        14.224659921425662
+      ],
+      "dense": [
+        0.48479995131492615,
+        0.8225567936897278
+      ]
+    },
+    "candidates": [
+      {
+        "article_id": "hcmus-qcdt-2021:dieu-17",
+        "article": "Quy chế 2021 · Điều 17",
+        "in_scope": false,
+        "bm25_scaled": 1.0,
+        "dense_scaled": 0.9969906220101773,
+        "bm25": {
+          "rank": 1,
+          "score": 14.224659921425662,
+          "chunk": "hcmus-qcdt-2021:dieu-17:0001"
+        },
+        "dense": {
+          "rank": 2,
+          "score": 0.821540355682373,
+          "chunk": "hcmus-qcdt-2021:dieu-17:0006"
+        },
+        "hybrid": {
+          "rank": 1,
+          "score": 0.9987962488040709,
+          "chunk": "hcmus-qcdt-2021:dieu-17:0001"
+        }
+      },
+      {
+        "article_id": "hcmus-qcdt-2021:dieu-18",
+        "article": "Quy chế 2021 · Điều 18",
+        "in_scope": false,
+        "bm25_scaled": 0.9967660322833014,
+        "dense_scaled": 0.9338850967494817,
+        "bm25": {
+          "rank": 2,
+          "score": 14.178657830458755,
+          "chunk": "hcmus-qcdt-2021:dieu-18:0007"
+        },
+        "dense": {
+          "rank": 4,
+          "score": 0.8002260327339172,
+          "chunk": "hcmus-qcdt-2021:dieu-18:0007"
+        },
+        "hybrid": {
+          "rank": 2,
+          "score": 0.9716136580697736,
+          "chunk": "hcmus-qcdt-2021:dieu-18:0007"
+        }
+      },
+      {
+        "article_id": "hcmus-qcdt-2021:dieu-22",
+        "article": "Quy chế 2021 · Điều 22",
+        "in_scope": false,
+        "bm25_scaled": 0.7888763384487677,
+        "dense_scaled": 0.6705324929616326,
+        "bm25": {
+          "rank": 3,
+          "score": 11.221497634493211,
+          "chunk": "hcmus-qcdt-2021:dieu-22:0004"
+        },
+        "dense": {
+          "rank": 8,
+          "score": 0.7112768888473511,
+          "chunk": "hcmus-qcdt-2021:dieu-22:0001"
+        },
+        "hybrid": {
+          "rank": 4,
+          "score": 0.7415388002539136,
+          "chunk": "hcmus-qcdt-2021:dieu-22:0004"
+        }
+      },
+      {
+        "article_id": "hcmus-qcdt-2026:dieu-19",
+        "article": "Quy chế 2026 · Điều 19",
+        "in_scope": true,
+        "bm25_scaled": 0.7090473854817506,
+        "dense_scaled": 0.9413636295855051,
+        "bm25": {
+          "rank": 4,
+          "score": 10.08595792665391,
+          "chunk": "hcmus-qcdt-2026:dieu-19:0005"
+        },
+        "dense": {
+          "rank": 3,
+          "score": 0.8027519583702087,
+          "chunk": "hcmus-qcdt-2026:dieu-19:0001"
+        },
+        "hybrid": {
+          "rank": 3,
+          "score": 0.8019738831232524,
+          "chunk": "hcmus-qcdt-2026:dieu-19:0006"
+        }
+      },
+      {
+        "article_id": "hcmus-qcdt-2026:dieu-18",
+        "article": "Quy chế 2026 · Điều 18",
+        "in_scope": true,
+        "bm25_scaled": 0.357495583997015,
+        "dense_scaled": 1.0,
+        "bm25": {
+          "rank": 13,
+          "score": 5.0852531057690005,
+          "chunk": "hcmus-qcdt-2026:dieu-18:0004"
+        },
+        "dense": {
+          "rank": 1,
+          "score": 0.8225567936897278,
+          "chunk": "hcmus-qcdt-2026:dieu-18:0004"
+        },
+        "hybrid": {
+          "rank": 6,
+          "score": 0.614497350398209,
+          "chunk": "hcmus-qcdt-2026:dieu-18:0004"
+        }
+      }
+    ],
+    "methods": {
+      "bm25": {
+        "original_id": "hcmus-qcdt-2026:dieu-19:0005",
+        "selected_id": "hcmus-qcdt-2026:dieu-19:0001",
+        "original_ref": "Quy chế 2026 · Điều 19 · Khoản 5",
+        "selected_ref": "Quy chế 2026 · Điều 19 · Khoản 1",
+        "original_excerpt": "5. Quy trình, thủ tục xét và công nhận tốt nghiệp;\n\na) Sinh viên thực hiện thủ tục nộp hồ sơ xét tốt nghiệp ngay sau khi đủ điều kiện tốt nghiệp tại khoản 1 Điều 19 theo thông báo xét tốt nghiệp của Trường. Trường chỉ xét và công nhận tốt nghiệp trong thời gian đào tạo tối đa của khóa học tại khoản 6 Điều 3 Quy chế này.\n\n\n<!-- Trang 18/21 -->\n\nb) Sinh viên được phép xin hủy điểm đối với các học phần tự chọn nếu không ảnh hưởng đến điều kiện được công nhận tốt nghiệp. Sinh viên nộp đơn xin hủy điểm tại thời điểm nộp hồ sơ đề nghị xét tốt nghiệp.\n\nc) Hiệu trưởng ban hành quyết định thành lập Hội đồng xét tốt nghiệp để điều hành công tác xét tốt nghiệp. Thành phần của Hội đồng xét tốt nghiệp gồm có: Chủ tịch Hội đồng là Hiệu trưởng; Phó hiệu trưởng phụ trách đào tạo là Phó chủ tịch Hội đồng: Trưởng phòng Phòng Đào tạo làm ủy viên thường trực; các thành viên khác là trưởng khoa phụ trách đào tạo, các Phó Trưởng phòng Phòng Đào tạo, Trưởng phòng Phòng Công tác sinh viên và các thành viên liên quan làm ủy viên.\n\nd) Hiệu trưởng ban hành quyết định thành lập Ban thư ký Hội đồng xét tốt nghiệp để thực hiện công tác nhận và kiểm tra hồ sơ tốt nghiệp, xét tốt nghiệp, công bố danh sách tốt nghiệp, In và cấp phát bằng tốt nghiệp. Thành phần của Ban thư ký gồm có: Trưởng Ban thư ký là Trưởng phòng Phòng Đào tạo, các phó trưởng ban là các Phó Trưởng phòng Phòng Đào tạo;",
+        "displayed_excerpt": "1. Sinh viên được xét và công nhận tốt nghiệp khi có đủ các điều kiện sau: a) Cho đến thời điểm xét tốt nghiệp không đang trong thời gian bị kỷ luật ở mức đình chỉ học tập; b) Tích lũy đủ số học phần và tổng số tín chỉ theo quy định của chương trình đào tạo và được xếp loại học lực từ trung bình trở lên; c) Đã hoàn tất đủ các học phần Giáo dục quốc phòng (có chứng chỉ GDQP- An ninh) và Giáo dục thể chất; d) Đạt chuẩn trình độ ngoại ngữ theo quy định của Trường: e) Đạt chuẩn trình độ tin học của chương trình đào tạo mà sinh viên theo học; f) Thỏa các quy định tại quy chế này.",
+        "opened": true,
+        "citation": "Điều 19 · Khoản 1 · Chưa xác định được vị trí trong PDF",
+        "url": "https://www.hcmus.edu.vn/wp-content/uploads/2026/10/QD3087_QD-Quy-che-dao-tao-2026.pdf",
+        "warning": "Đang mở Khoản có căn cứ trong cùng Điều. Xem điểm và đoạn truy xuất gốc trong phần giải thích.",
+        "weak_match": false,
+        "rule": "Guarded A2 · G2_statutory_list"
+      },
+      "dense": {
+        "original_id": "hcmus-qcdt-2026:dieu-18:0004",
+        "selected_id": "hcmus-qcdt-2026:dieu-18:0004",
+        "original_ref": "Quy chế 2026 · Điều 18 · Khoản 4",
+        "selected_ref": "Quy chế 2026 · Điều 18 · Khoản 4",
+        "original_excerpt": "4. Sinh viên được Trường xem xét công nhận để chuyển đổi tín chỉ của các học phần trên cơ sở kết quả học tập theo phương thức tổ chức đào tạo từ xa hoặc các kỹ năng, kiến thức và kinh nghiệm mà sinh viên đã tích lũy được thông qua quá trình học tập làm việc khi bảo đảm:\n\na) Phù hợp với mục tiêu, chuẩn đầu ra, nội dung và yêu cầu của chương trình đào tạo;\n\nb) Việc công nhận và chuyển đổi tín chỉ phải được thực hiện trên cơ sở đánh giá học thuật, bảo đảm công bằng, minh bạch và chất lượng chương trình đào tạo, thời hạn sử dụng công nhận kết quả học tập, chứng chỉ;\n\nc) Phù hợp với các quy định của Trường về điều kiện, tiêu chí đánh giá; quy trình xét công nhận; thời hạn hiệu lực của kết quả học tập; giới hạn số tín chỉ được công nhận; các\n\n\n<!-- Trang 17/21 -->\n\ntrường hợp phải đánh giá bổ sung; thẩm quyền quyết định và cơ chế giải quyết khiếu nại;\n\nd) Việc công nhận kết quả học tập và chuyển đổi tín chỉ phải dựa trên đối sánh chuẩn đầu ra, khối lượng học tập, nội dung học tập, mức độ tương đương về đánh giá, điều kiện bảo đảm chất lượng và tính xác thực của kết quả học tập; kết quả công nhận không làm giảm yêu cầu chất lượng hoặc thay đổi chuẩn đầu ra của chương trình đào tạo;",
+        "displayed_excerpt": "4. Sinh viên được Trường xem xét công nhận để chuyển đổi tín chỉ của các học phần trên cơ sở kết quả học tập theo phương thức tổ chức đào tạo từ xa hoặc các kỹ năng, kiến thức và kinh nghiệm mà sinh viên đã tích lũy được thông qua quá trình học tập làm việc khi bảo đảm: a) Phù hợp với mục tiêu, chuẩn đầu ra, nội dung và yêu cầu của chương trình đào tạo; b) Việc công nhận và chuyển đổi tín chỉ phải được thực hiện trên cơ sở đánh giá học thuật, bảo đảm công bằng, minh bạch và chất lượng chương trình đào tạo, thời hạn sử dụng công nhận kết quả học tập, chứng chỉ; c) Phù hợp với các quy định của Trường về điều kiện, tiêu chí đánh giá; quy trình xét công nhận; thời hạn hiệu lực của kết quả học tập; giới hạn số tín chỉ được công nhận; các trường hợp phải đánh giá bổ sung; thẩm quyền quyết định và cơ chế giải quyết khiếu nại; d) Việc công nhận kết quả học tập và chuyển đổi tín chỉ phải dựa trên đối sánh chuẩn đầu ra, khối lượng học tập, nội dung học tập, mức độ tương đương về đánh giá, điều kiện bảo đảm chất lượng và tính xác thực của kết quả học tập; kết quả công nhận không làm giảm yêu cầu chất lượng hoặc thay đổi chuẩn đầu ra của chương trình đào tạo;",
+        "opened": true,
+        "citation": "Điều 18 · Khoản 4 · Chưa xác định được vị trí trong PDF",
+        "url": "https://www.hcmus.edu.vn/wp-content/uploads/2026/10/QD3087_QD-Quy-che-dao-tao-2026.pdf",
+        "warning": "",
+        "weak_match": false,
+        "rule": "Giữ đoạn truy xuất để đọc"
+      },
+      "hybrid": {
+        "original_id": "hcmus-qcdt-2026:dieu-19:0006",
+        "selected_id": "hcmus-qcdt-2026:dieu-19:0001",
+        "original_ref": "Quy chế 2026 · Điều 19 · Khoản 5",
+        "selected_ref": "Quy chế 2026 · Điều 19 · Khoản 1",
+        "original_excerpt": "gồm có: Trưởng Ban thư ký là Trưởng phòng Phòng Đào tạo, các phó trưởng ban là các Phó Trưởng phòng Phòng Đào tạo; các thành viên liên quan là ủy viên.\n\ne) Căn cứ kết quả xét tốt nghiệp và đề nghị của Hội đồng xét tốt nghiệp, Hiệu trưởng ban hành quyết định công nhận tốt nghiệp cho những sinh viên đủ điều kiện theo quy định.",
+        "displayed_excerpt": "1. Sinh viên được xét và công nhận tốt nghiệp khi có đủ các điều kiện sau: a) Cho đến thời điểm xét tốt nghiệp không đang trong thời gian bị kỷ luật ở mức đình chỉ học tập; b) Tích lũy đủ số học phần và tổng số tín chỉ theo quy định của chương trình đào tạo và được xếp loại học lực từ trung bình trở lên; c) Đã hoàn tất đủ các học phần Giáo dục quốc phòng (có chứng chỉ GDQP- An ninh) và Giáo dục thể chất; d) Đạt chuẩn trình độ ngoại ngữ theo quy định của Trường: e) Đạt chuẩn trình độ tin học của chương trình đào tạo mà sinh viên theo học; f) Thỏa các quy định tại quy chế này.",
+        "opened": true,
+        "citation": "Điều 19 · Khoản 1 · Chưa xác định được vị trí trong PDF",
+        "url": "https://www.hcmus.edu.vn/wp-content/uploads/2026/10/QD3087_QD-Quy-che-dao-tao-2026.pdf",
+        "warning": "Đang mở Khoản có căn cứ trong cùng Điều. Xem điểm và đoạn truy xuất gốc trong phần giải thích.",
+        "weak_match": false,
+        "rule": "Guarded A2 · G2_statutory_list"
+      }
+    }
+  }
+]

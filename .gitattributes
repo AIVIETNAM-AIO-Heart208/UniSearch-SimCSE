@@ -10,6 +10,7 @@ experiments/external_dataset/results/**/runs/*.jsonl text eol=lf
 data/d2/queries_d2.jsonl text eol=lf
 
 # Offline replay verifies these inputs, including the stylesheet, byte for byte.
+apps/academic-traces.json text eol=lf
 data/development/clause-scope-pilot.jsonl text eol=lf
 data/development/semantic-display-audit.json text eol=lf
 data/development/semantic-display-holdout.json text eol=lf

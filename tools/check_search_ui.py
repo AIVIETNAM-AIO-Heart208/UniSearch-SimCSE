@@ -297,6 +297,14 @@ def check_d1(page: Page, url: str, screenshots: Path | None) -> None:
     expect(original_tx.locator(".d1-text")).to_contain_text("Điều 19. Điều kiện xét tốt nghiệp và công nhận tốt nghiệp")
     expect(first.locator(".d1-citation")).to_contain_text("Chưa đối chiếu được đúng trang PDF")
     expect(first.get_by_role("link", name=re.compile("Mở .*PDF UIT"))).to_have_count(0)
+    field.fill(GRADUATION)
+    field.press("Enter")
+    expect(cards.first).to_have_attribute("data-chunk",
+                                          re.compile(r"^f97d7f9759318949.*:0000$"))
+    title_match = select_result(d1_box, 1, is_desktop)
+    expect(title_match.locator(".heading-note-inline")).to_contain_text("Cosine đo độ gần nghĩa của tiêu đề")
+    expect(title_match.locator(".d1-source-drawer")).to_contain_text("Hoàn thành nghĩa vụ học phí")
+    expect(title_match.locator(".d1-citation")).to_contain_text("1273")
     picker.get_by_role("radio", name="Tra cứu chung", exact=True).check()
     field.fill(PILOT_9542)
     field.press("Enter")
@@ -351,7 +359,7 @@ def check_response_order(page: Page, url: str) -> None:
     held[0].fulfill(response=held[0].fetch())
     page.wait_for_function("window.searchFinished.length === 4")
     assert visible_before == (ranked.inner_html(), lexical.inner_html())
-    expect(notice).to_have_text("Đã có kết quả tra cứu.")
+    expect(notice).to_have_text("Đã tìm thấy các đoạn liên quan.")
     with page.expect_request(lambda req: req.url.endswith("/run/search")):
         field.press("Enter")
     scope.get_by_role("radio", name="K24", exact=True).check()

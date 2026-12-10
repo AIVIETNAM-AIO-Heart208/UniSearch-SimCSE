@@ -160,7 +160,7 @@ def test_app_group_order_plain_text_and_warning():
     index.vectors = index.vectors.copy()
     index.vectors[:, 0] = 0
     results, lexical, status = answer(index, "a <fixture>", weight=0.5, threshold=0.8)
-    assert results and "Độ tin cậy thấp đối với trích đoạn hạng đầu của Hybrid" in status
+    assert results and "Độ khớp ngữ nghĩa thấp đối với trích đoạn hạng đầu của Hybrid" in status
     assert 'class="topic-panel" open' not in results and 'class="topic-panel" open' not in lexical
     assert "trích đoạn hạng đầu của SimCSE-VN" in answer(index, "fixture", threshold=0.8)[2]
 
@@ -221,7 +221,7 @@ def test_pure_bm25_warning_uses_first_article_with_signal(monkeypatch):
     index = fixture_index()
     monkeypatch.setattr(index, "score", lambda _: iter([([0., 0., -1.25, 0., -2.], [0.99, 0.99, 0.1, 0.99, 0.1])]))
     ranked, _, notice = answer(index, "a", weight=1, threshold=0.7, cohort="Tra cứu chung")
-    assert "Độ tin cậy thấp" in notice and "Điều 3" in notice
+    assert "Độ khớp ngữ nghĩa thấp" in notice and "Điều 3" in notice
     assert 'class="topic-panel" open' not in ranked
 
 
@@ -245,7 +245,7 @@ def test_hcmus_threshold_includes_equality_in_both_methods(monkeypatch, cosine, 
     ranked, lexical, _ = answer(index, "a", weight=0.6, threshold=0.62)
     for html in (ranked, lexical):
         assert ('class="topic-panel" open' in html) == opened
-        assert ("Độ tin cậy thấp" in html) != opened
+        assert ("Độ khớp ngữ nghĩa thấp" in html) != opened
 
 
 def test_hcmus_toc_links_both_printed_clause_occurrences_in_source_order():

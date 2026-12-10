@@ -113,7 +113,8 @@ def _chunk_ref(chunk, location: str) -> str:
     return f"{ref} · {location}"
 
 
-def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str = "Hybrid", document=None):
+def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str = "Hybrid", document=None,
+                   scores=None):
     cards = []
     rails = []
     coverage = re.fullmatch(r"\d+/(\d+) trang có chữ", item.get("info", ""))
@@ -193,6 +194,19 @@ def render_matches(item, index, ranked, pdf_url, *, decisions=None, method: str 
                 f'<details class="read-more original-excerpt"><summary>Xem đoạn truy xuất ban đầu</summary>'
                 f'<p class="library-excerpt">{escape(orig_chunk["text"])}</p></details>'
                 f'</div></details>'
+            )
+        elif scores is not None:
+            chunk_index = next(i for i in index.groups[article_id] if index.chunks[i]["chunk_id"] == chunk_id)
+            cosine = _fmt_score(scores[1][chunk_index])
+            score = _fmt_score(rank_score, 3)
+            subject = "dòng định vị trong PDF" if label_only else "đoạn truy xuất"
+            reason_html = (
+                '<details class="read-more result-reason"><summary>Vì sao có kết quả này?</summary>'
+                '<div class="drawer-body">'
+                f'<p>Phương pháp {escape(method)} · <span class="rank-badge">Điểm {escape(method)} {score}</span></p>'
+                f'<p>Cosine của {subject}: {cosine}. Điểm này đo độ gần nghĩa trên thang từ −1 đến 1. '
+                'Đối chiếu trang hoặc dòng được ghi trong nguồn trước khi sử dụng.</p>'
+                '</div></details>'
             )
         if has_context:
             sub_tags.append('<span class="signal-tag">Có ngữ cảnh liền kề</span>')
@@ -275,10 +289,10 @@ def document_library_panel(demo, library, weight):
 
     gr.HTML(
         '<header class="search-header">'
-        '<p class="entry-eyebrow">Thư viện cục bộ · Tìm kiếm Hybrid (SimCSE-VN + BM25)</p>'
+        '<p class="entry-eyebrow">Thư viện cục bộ</p>'
         '<h1>Tài liệu của tôi</h1>'
-        '<p class="intro">Chọn một tài liệu PDF có lớp chữ hoặc TXT UTF-8 đã lập chỉ mục, '
-        'hoặc thêm tài liệu mới để tra cứu các đoạn liên quan.</p></header>',
+        '<p class="intro">Chọn tài liệu đang lưu hoặc thêm PDF có lớp chữ hay TXT UTF-8. '
+        'Ứng dụng tìm các đoạn liên quan trong tài liệu đang chọn.</p></header>',
         padding=False,
     )
     empty = gr.Markdown("Thêm PDF có lớp chữ hoặc TXT UTF-8 để bắt đầu tra cứu.", visible=False, elem_id="library-empty-note")
@@ -290,7 +304,8 @@ def document_library_panel(demo, library, weight):
         with gr.Group(visible=False, elem_id="library-upload") as upload:
             gr.HTML(
                 '<div class="upload-drawer-head"><span class="upload-drawer-title">Thêm tài liệu PDF hoặc TXT UTF-8</span>'
-                '<span class="upload-drawer-sub">Giới hạn: ≤ 15 MiB · ≤ 150 trang PDF · ≤ 500.000 ký tự · Chạy hoàn toàn cục bộ</span></div>',
+                '<span class="upload-drawer-sub">Xem trước để kiểm tra phần chữ đọc được. Lập chỉ mục chuẩn bị tệp để tra cứu.</span>'
+                '<span class="upload-drawer-sub">Tối đa 15 MiB, 150 trang PDF và 500.000 ký tự. Xử lý cục bộ.</span></div>',
                 padding=False, container=False,
             )
             file = gr.File(label="PDF hoặc TXT UTF-8", file_types=[".pdf", ".txt"], type="filepath",
@@ -362,7 +377,8 @@ def document_library_panel(demo, library, weight):
             yield (notice(message, tone="error"), gr.skip(), gr.skip(), gr.skip(), gr.skip(), gr.update(interactive=True),
                    gr.skip(), gr.update(interactive=True), gr.update(interactive=True))
             return
-        message = (f"Đã thêm tài liệu · {item['info']}." if created else "Đã chọn tài liệu trong thư viện.")
+        message = (f"Đã thêm tài liệu · {item['info']}." if created else
+                   "Tệp này đã có trong thư viện. Đã chọn bản lưu.")
         yield (notice(message, tone="success" if created else "info"), gr.update(choices=choices(), value=item["id"], visible=True),
                gr.update(visible=False), gr.update(visible=True), gr.update(visible=False),
                gr.update(value=None, interactive=True), "",
@@ -426,7 +442,7 @@ def document_library_panel(demo, library, weight):
                 top_dec = None if _is_label_only(top_chunk, coverage) else decisions.get(top_art)
                 if top_dec is not None:
                     selection_note += (
-                        '<p class="match-notice info-notice" role="status">Đã chọn Khoản căn cứ trong cùng Điều theo Guarded A2. '
+                        '<p class="match-notice info-notice" role="status">Đang mở Khoản có căn cứ trong cùng Điều. '
                         'Xem điểm và đoạn truy xuất gốc trong phần giải thích.</p>'
                     )
                 if weight != 1:
@@ -442,7 +458,7 @@ def document_library_panel(demo, library, weight):
                        f'<div class="result-tools"><span><strong>{len(ranked)} đoạn văn bản</strong> · {method}'
                        f'{(" · " + escape(item["info"])) if item.get("info") else ""}</span></div>')
             body = (f'{summary}{format_note}{selection_note}'
-                    f'{render_matches(item, index, ranked, pdf_url, decisions=decisions, method=method, document=document)}'
+                    f'{render_matches(item, index, ranked, pdf_url, decisions=decisions, method=method, document=document, scores=scores)}'
                     if ranked else notice("Chưa có kết quả trong tài liệu đã chọn. Hãy thử từ khóa khác."))
         except (LibraryError, OSError, ValueError, RuntimeError) as exc:
             body = notice(str(exc) if isinstance(exc, LibraryError) else "Không tra cứu được. Hãy thử lại.", tone="error")

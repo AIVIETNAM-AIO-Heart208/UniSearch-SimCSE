@@ -65,7 +65,7 @@
                 }
                 response.hidden = false;
                 output.replaceChildren(response);
-                return response.querySelector(".topic") ? "Đã có kết quả tra cứu." : "";
+                return response.querySelector(".topic") ? "Đã tìm thấy các đoạn liên quan." : "";
             }
         });
     }

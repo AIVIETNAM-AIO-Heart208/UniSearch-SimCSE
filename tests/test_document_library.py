@@ -786,7 +786,7 @@ def test_browser_retries_txt_import_by_keyboard_after_one_connection_failure(tmp
 
             page.keyboard.press("Enter")
             playwright.expect(picker).to_have_value(b.name)
-            result = "Đã thêm tài liệu" if endpoint == "join" else "Đã chọn tài liệu trong thư viện"
+            result = "Đã thêm tài liệu" if endpoint == "join" else "Tệp này đã có trong thư viện. Đã chọn bản lưu"
             playwright.expect(panel.get_by_role("status").filter(has_text=result)).to_be_visible()
             playwright.expect(message).to_have_count(0)
             assert sorted(item["id"] for item in library.catalog()) == sorted((a.id, b.id))

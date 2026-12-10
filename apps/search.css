@@ -191,6 +191,12 @@ body:has(#regulations),
     color: var(--ink-primary);
     overflow-x: clip;
 }
+html[data-theme-changing] #regulations,
+html[data-theme-changing] #regulations *,
+html[data-theme-changing] #regulations *::before,
+html[data-theme-changing] #regulations *::after {
+    transition: none !important;
+}
 .gradio-container:has(#regulations) {
     max-width: none !important;
     padding: 0 !important;
@@ -461,9 +467,19 @@ main:has(#regulations) {
 }
 
 /* Post-search compact workspace mode: hide pre-search hero, expand composer into Command Ribbon */
-#regulations:has(#search-results [data-query]) .search-header,
-#regulations[data-search-state="loading"] .search-header,
-#regulations[data-search-state="draft"] .search-header,
+#regulations:has(#search-results [data-query]) .hcmus-search-header,
+#regulations[data-search-state="loading"] .hcmus-search-header,
+#regulations[data-search-state="draft"] .hcmus-search-header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    margin: 0;
+}
+#regulations:has(#search-results [data-query]) .hcmus-search-header .intro,
+#regulations[data-search-state="loading"] .hcmus-search-header .intro,
+#regulations[data-search-state="draft"] .hcmus-search-header .intro,
 #regulations:has(#search-results [data-query]) #sample-questions,
 #regulations[data-search-state="loading"] #sample-questions,
 #regulations[data-search-state="draft"] #sample-questions {
@@ -660,17 +676,19 @@ main:has(#regulations) {
 }
 #regulations :is(#source-tabs, #search-results) [role="tab"]::after,
 #regulations :is(#source-tabs, #search-results) .tab-container::after { display: none !important; }
+/* Give Gradio its tab measurements without exposing invisible tab stops. */
+#regulations :is(#source-tabs, #search-results) > .tab-wrapper > .tab-container.visually-hidden { visibility: hidden; }
 #search-results > .tab-wrapper {
-    display: inline-flex !important;
-    width: fit-content !important;
+    display: flex !important;
+    width: 100% !important;
     height: auto !important;
     flex: 0 0 auto !important;
     max-width: 100%;
-    background: var(--bg-subtle);
+    background: transparent;
     border-radius: var(--r-sm);
-    padding: 3px;
+    padding: 0;
     border: 0 !important;
-    margin-bottom: 8px;
+    margin-bottom: 4px;
 }
 #search-results [role="tablist"] {
     height: auto;
@@ -679,9 +697,9 @@ main:has(#regulations) {
     gap: 3px;
 }
 #search-results .tab-container > button {
-    border: 1px solid transparent !important;
+    border: 1px solid var(--border-subtle) !important;
     border-radius: 5px !important;
-    background: transparent !important;
+    background: var(--bg-subtle) !important;
     padding: 5px 12px !important;
     min-height: 32px;
     color: var(--ink-secondary) !important;
@@ -1604,6 +1622,29 @@ main:has(#regulations) {
     padding: 1px 6px;
     border-radius: 4px;
     color: var(--ink-primary);
+}
+#regulations .result-identifiers { margin: 10px 0 0; color: var(--ink-secondary); }
+#regulations .result-identifiers summary { cursor: pointer; color: var(--accent); font-weight: 650; }
+#regulations .result-identifiers p { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+#regulations .copy-chunk-id {
+    min-height: 30px;
+    color: var(--accent);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-control);
+    border-radius: var(--r-sm);
+    padding: 2px 8px;
+}
+#regulations .copy-chunk-id:hover { background: var(--bg-hover); }
+
+@media (min-width: 1080px) {
+    #regulations .topic-panel > .topic-summary { padding: 13px 22px 9px; }
+    #regulations .topic-summary .topic-title { margin-top: 3px; }
+    #regulations .folio-masthead-extra { padding: 0 22px 9px; }
+    #regulations .citation-strip { padding-top: 7px; }
+    #regulations .reading-toolbar { padding: 6px 22px; }
+    #regulations .folio-body { padding-top: 12px; }
+    #regulations .result-tools { margin-bottom: 4px; }
+    #regulations .match-notice { padding-block: 6px; margin-bottom: 6px; }
 }
 #regulations .original-excerpt {
     background: var(--bg-surface);

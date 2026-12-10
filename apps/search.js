@@ -2,11 +2,24 @@
     document.documentElement.lang = "vi";
     const root = document.getElementById("regulations");
     const announcer = document.getElementById("folio-live-announcer");
+    let announcementFrame = 0;
+    let copyRequest = 0;
+
+    function clearAnnouncement() {
+        cancelAnimationFrame(announcementFrame);
+        if (!announcer) return;
+        announcer.textContent = "";
+    }
+
+    function clearContextFeedback() {
+        copyRequest++;
+        clearAnnouncement();
+    }
 
     function announce(message) {
+        clearAnnouncement();
         if (!announcer || !message) return;
-        announcer.textContent = "";
-        requestAnimationFrame(() => { announcer.textContent = message; });
+        announcementFrame = requestAnimationFrame(() => { announcer.textContent = message; });
     }
 
     /* ======================================================================
@@ -15,12 +28,22 @@
     const THEME_KEY = "unisearch_theme_v1";
     const systemDarkMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
     let themeMode = "system";
+    let themeFrame = 0;
 
     function applyTheme(theme, mode) {
         themeMode = mode;
         const isDark = theme === "dark";
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.classList.toggle("dark", isDark);
+        const html = document.documentElement;
+        if (html.dataset.theme !== theme) {
+            // Foreground and background tokens change in the same painted frame.
+            html.setAttribute("data-theme-changing", "");
+            cancelAnimationFrame(themeFrame);
+            themeFrame = requestAnimationFrame(() => {
+                themeFrame = requestAnimationFrame(() => html.removeAttribute("data-theme-changing"));
+            });
+        }
+        html.dataset.theme = theme;
+        html.classList.toggle("dark", isDark);
         document.body.classList.toggle("dark", isDark);
         const btn = document.getElementById("theme-toggle");
         if (btn) {
@@ -181,7 +204,7 @@
             ranked.innerHTML = primary;
             lexical.innerHTML = keywords;
             hcmusStatus.textContent = primary ? "" : notice;
-            return ranked.querySelector(".topic") ? "Đã có kết quả tra cứu." : "";
+            return ranked.querySelector(".topic") ? "Đã tìm thấy các đoạn liên quan." : "";
         }
     });
     hcmusPicker.addEventListener("change", () => hcmus.invalidate());
@@ -205,7 +228,7 @@
             clear() { response.replaceChildren(); },
             publish([html]) {
                 response.innerHTML = html;
-                return response.querySelector(".topic") ? "Đã có kết quả tra cứu." : "";
+                return response.querySelector(".topic") ? "Đã tìm thấy các đoạn liên quan." : "";
             }
         });
         d1Picker.addEventListener("change", () => d1.invalidate());
@@ -498,6 +521,8 @@
         update();
     }
     const sourceTabs = root.querySelector("#source-tabs");
+    sourceTabs?.querySelector('[role="tablist"]')?.setAttribute("aria-label", "Nguồn tra cứu");
+    root.querySelector('#search-results [role="tablist"]')?.setAttribute("aria-label", "Phương pháp tra cứu");
     bindOverflow(sourceTabs, "Các nguồn tra cứu khác");
     bindOverflow(root.querySelector("#search-results"), "Các phương pháp tra cứu khác");
     if (sourceTabs) {
@@ -512,6 +537,7 @@
         new MutationObserver(() => {
             const selected = active();
             if (!selected || selected === previous) return;
+            clearContextFeedback();
             if (previous === "HCMUS") hcmus.leave();
             else if (previous === "Quy chế UIT (ViRHE4QA)") d1?.leave();
             else window.uniSearchLibrary?.leaveSearch();
@@ -519,6 +545,33 @@
             syncHeaderLink(selected);
         }).observe(sources, {subtree: true, attributes: true, attributeFilter: ["aria-selected"]});
     }
+
+    root.addEventListener("unisearch:sectionchange", clearContextFeedback);
+    root.addEventListener("click", async event => {
+        const button = event.target.closest(".copy-chunk-id");
+        if (!button) return;
+        const code = button.parentElement.querySelector("code");
+        if (!code) return;
+        const request = ++copyRequest;
+        let copied;
+        try {
+            await navigator.clipboard.writeText(code.textContent);
+            copied = true;
+        } catch {
+            copied = false;
+        }
+        if (request !== copyRequest || !button.getClientRects().length) return;
+        if (copied) {
+            announce("Đã sao chép mã đoạn.");
+            return;
+        }
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        announce("Đã chọn mã đoạn. Bạn có thể sao chép bằng phím tắt.");
+    });
 
     root.addEventListener("keydown", event => {
         if (event.altKey || event.ctrlKey || event.metaKey) return;
