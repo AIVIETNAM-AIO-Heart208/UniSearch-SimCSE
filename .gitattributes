@@ -11,6 +11,8 @@ data/d2/queries_d2.jsonl text eol=lf
 
 # Offline replay verifies these inputs, including the stylesheet, byte for byte.
 data/development/clause-scope-pilot.jsonl text eol=lf
+data/development/semantic-display-audit.json text eol=lf
+data/development/semantic-display-holdout.json text eol=lf
 experiments/application/results/clause-scope-pilot/predictions.jsonl text eol=lf
 experiments/application/results/clause-scope-pilot/summary.json text eol=lf
 apps/search.css text eol=lf
