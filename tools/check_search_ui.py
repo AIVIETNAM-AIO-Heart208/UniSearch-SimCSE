@@ -1,4 +1,4 @@
-"""Exercise the running regulation search demo in Chrome, including recovery after a failed request."""
+"""Exercise regulation search in Chrome with real app data and controlled response ordering."""
 
 from __future__ import annotations
 
@@ -9,293 +9,344 @@ from pathlib import Path
 from playwright.sync_api import Locator, Page, expect, sync_playwright
 
 
-def open_reason(parent: Locator, expected: str | re.Pattern) -> Locator:
-    reason = parent.locator(":scope > .result-reason")
-    body = reason.locator("p")
-    expect(body).to_be_hidden()
-    reason.get_by_text("Vì sao có kết quả này?", exact=True).press("Enter")
-    expect(body).to_be_visible()
-    expect(body).to_contain_text(expected)
-    return body
+TYPO = "Điều kiện xét công nhận tốt bằng tốt nghiệp"
+GRADUATION = "Điều kiện xét công nhận tốt nghiệp là gì?"
+PILOT_01 = "Em đang đọc quy chế năm 2021. Nếu cả môn dồn vào vài buổi thì một ngày thầy được xếp nhiều nhất mấy giờ cho riêng môn đó?"
+PILOT_9542 = "Việc làm KLTN có thể bị dừng giữa chừng không?"
+LOADING = "Đang tìm các đoạn trong tài liệu…"
 
 
-SCORE = re.compile(r"Điểm khớp với câu hỏi: -?[01],\d{2}\.")
+def show_card(card: Locator) -> None:
+    disclosure = card.locator(":scope > .topic-panel")
+    if disclosure.get_attribute("open") is None:
+        disclosure.locator(":scope > summary").press("Enter")
 
 
-def check_journey(page: Page, url: str, screenshots: Path | None, width: int) -> None:
-    def capture(name: str) -> None:
-        if screenshots:
-            page.screenshot(path=screenshots / f"{width}-{name}.png", caret="hide")
+def select_result(container: Locator, rank: int, is_desktop: bool) -> Locator:
+    if is_desktop:
+        rail_btn = container.locator(f".folio-rail .rail-card[data-rank='{rank}']")
+        rail_btn.click()
+        expect(rail_btn).to_have_attribute("aria-current", "true")
+    card = container.locator(f".folio-stage > .topic[data-rank='{rank}']")
+    expect(card).to_be_visible()
+    show_card(card)
+    return card
 
+
+def reason(card: Locator, expected: str) -> Locator:
+    detail = card.locator(".folio-drawers > .result-reason")
+    expect(detail.locator(".drawer-body")).to_be_hidden()
+    detail.locator(":scope > summary").press("Enter")
+    expect(detail.locator(".drawer-body")).to_be_visible()
+    expect(detail).to_contain_text(expected)
+    return detail
+
+
+def assert_unique_ids_and_aria(page: Page) -> None:
+    issues = page.evaluate("""() => {
+        const seen = new Set();
+        const dupes = [];
+        for (const el of document.querySelectorAll('#regulations [id]')) {
+            if (!el.id) continue;
+            if (seen.has(el.id)) dupes.push(el.id);
+            seen.add(el.id);
+        }
+        const badControls = [];
+        for (const el of document.querySelectorAll('#regulations [aria-controls]')) {
+            const target = el.getAttribute('aria-controls');
+            if (target === 'dropdown-options' && el.getAttribute('aria-expanded') === 'false') continue;
+            if (target && !document.getElementById(target)) badControls.push(target);
+        }
+        return {dupes, badControls};
+    }""")
+    assert not issues["dupes"], f"Duplicate HTML IDs: {issues['dupes']}"
+    assert not issues["badControls"], f"Broken aria-controls: {issues['badControls']}"
+
+
+def save(page, folder, name):
+    if folder:
+        width = page.viewport_size["width"]
+        page.screenshot(path=folder / f"{width}-{name}.png", caret="hide")
+
+
+def assert_reflow(page: Page) -> None:
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), page.evaluate(
+        "() => [innerWidth,document.documentElement.scrollWidth]")
+
+
+def check_hcmus(page: Page, url: str, screenshots: Path | None) -> None:
     page.goto(url)
-    field = page.get_by_role("textbox", name="Câu hỏi")
-    submit = page.get_by_role("button", name="Tra cứu", exact=True)
-    topics = page.locator(".topic:visible")
-    feedback = page.locator("#search-feedback")
-    main = page.get_by_role("tab", name="Kết quả tra cứu", exact=True)
-    keywords = page.get_by_role("tab", name="Từ khóa (BM25)", exact=True)
-    expect(page.locator("#regulations")).to_have_attribute("data-search-state", "ready")
-    capture("trang-dau")
-    expect(field).to_be_hidden()
-    page.get_by_role("radio", name="Trước K21", exact=True).check()
-    expect(page.get_by_role("status").filter(has_text="chưa có quy chế nền")).to_be_visible()
-    expect(field).to_be_hidden()
-    expect(submit).to_be_hidden()
-    expect(page.locator("#sample-questions")).to_be_hidden()
-    general = page.locator("#hcmus-cohort").get_by_role("radio", name="Tra cứu chung", exact=True)
+    is_desktop = page.viewport_size["width"] >= 1080
+    root = page.locator("#regulations")
+    picker = root.locator("#hcmus-cohort")
+    field = root.locator("#question textarea")
+    submit = root.locator("#search-button")
+    feedback = root.locator("#search-feedback")
+    main = root.get_by_role("tab", name="Kết quả kết hợp (Hybrid)")
+    keywords = root.get_by_role("tab", name="Từ khóa (BM25)", exact=True)
+    ranked_box = page.locator("#ranked-tab")
+    keyword_box = page.locator("#keyword-tab")
+    primary_cards = ranked_box.locator(".topic")
+    keyword_cards = keyword_box.locator(".topic")
+    save(page, screenshots, "trang-dau")
+    expect(field).to_be_visible()
+    expect(picker.locator("input:checked")).to_have_count(0)
+    page.get_by_role("button", name="Khi nào sinh viên được hoãn thi?").click()
+    expect(feedback).to_contain_text("Chọn khóa tuyển sinh")
+    expect(primary_cards).to_have_count(0)
+
+    picker.get_by_role("radio", name="Trước K21", exact=True).check()
+    expect(root.locator("#cohort-unavailable")).to_contain_text("chưa có quy chế nền")
+    submit.click()
+    expect(primary_cards).to_have_count(0)
+    general = picker.get_by_role("radio", name="Tra cứu chung", exact=True)
     general.check()
     general.focus()
     page.keyboard.press("Tab")
     expect(field).to_be_focused()
     expect(field).to_have_css("outline-style", "solid")
-    expect(field).to_have_css("outline-width", "3px")
-    capture("tieu-diem-ban-phim")
-
-    page.get_by_role("button", name="Khi nào sinh viên được hoãn thi?").click()
-    expect(topics).to_have_count(3)
-    expect(topics.first).to_contain_text("Hoãn thi")
-    question = "Em muốn xin chuyển trường thì cần làm gì?"
-    field.fill(question)
-    expect(topics).to_have_count(0)
-    expect(feedback).to_contain_text("Câu hỏi đã thay đổi")
-    capture("sua-cau")
-
-    # Hold one real queue request until the loading state is visible, then fail it locally.
-    route_pattern = "**/gradio_api/queue/join*"
-    held = []
-    page.route(route_pattern, lambda route: held.append(route))
-    try:
-        with page.expect_request(lambda request: "/gradio_api/queue/join" in request.url):
-            submit.click()
-        expect(feedback).to_have_text("Đang tra cứu…")
-        expect(topics).to_have_count(0)
-        capture("dang-tra")
-        held[0].abort("internetdisconnected")
-        expect(feedback).to_contain_text("thử lại")
-        expect(topics).to_have_count(0)
-        expect(field).to_have_value(question)
-        capture("thu-lai")
-    finally:
-        page.unroute(route_pattern)
-
-    submit.focus()
-    page.keyboard.press("Enter")
-    expect(topics).to_have_count(3)
-    expect(topics.first).to_contain_text("chuyển trường")
-    expect(feedback).to_be_empty()
-    capture("phuc-hoi")
-
-    field.fill("Điểm trung bình tích lũy được tính như thế nào và xếp loại ra sao?")
+    field.fill(PILOT_01)
     field.press("Enter")
-    edition = page.locator("#ranked-tab .topic").first.locator("details.edition").first
-    edition.locator(":scope > summary").click()
-    open_reason(edition, "Điểm khớp với câu hỏi: 0,65.")
-    capture("diem-doan-hcmus")
-    edition.get_by_text("Xem bảng gốc năm 2021 (đã sửa đổi)", exact=True).click()
-    captions = edition.locator("caption:visible")
-    expect(captions).to_have_count(2)
-    for caption in captions.all():
-        expect(caption).to_contain_text("QĐ 91/QĐ-KHTN")
-    captions.first.scroll_into_view_if_needed()
-    capture("bang-goc-2021")
-
-    # Frozen scores for the open development question pilot-01.
-    field.fill("Em đang đọc quy chế năm 2021. Nếu cả môn dồn vào vài buổi thì một ngày thầy được xếp nhiều nhất mấy giờ cho riêng môn đó?")
-    field.press("Enter")
-    expect(topics.locator(".rank-badge")).to_have_text(["Điểm Hybrid 0,977", "Điểm Hybrid 0,847", "Điểm Hybrid 0,780"])
-    expect(topics.first.locator(".rank-origin")).to_have_text("Xếp theo Điều 6 của Quy chế 2021")
-    topics.first.locator(".topic-summary").scroll_into_view_if_needed()
-    capture("hang-hybrid")
-    keywords.click()
-    expect(topics.locator(".rank-badge")).to_have_text(["Điểm BM25 17,212", "Điểm BM25 16,605", "Điểm BM25 15,404"])
-    expect(topics.first.locator(".rank-origin")).to_have_text("Xếp theo Điều 2 của Quy chế 2021")
-    topics.first.locator(".topic-summary").scroll_into_view_if_needed()
-    capture("hang-bm25")
-    main.click()
-
-    field.fill("Mấy giờ thủy triều lên ở Vũng Tàu ngày mai?")
-    field.press("Enter")
-    warning = page.locator("#search-status")
-    expect(warning).to_be_visible()
-    expect(warning).to_contain_text("Hybrid")
-    expect(page.locator("#ranked-tab .topic-panel[open]")).to_have_count(0)
-    main.focus()
+    expect(primary_cards).to_have_count(3)
+    if is_desktop:
+        expect(ranked_box.locator(".folio-rail .rail-card:visible")).to_have_count(3)
+        expect(ranked_box.locator(".folio-stage > .topic:visible")).to_have_count(1)
+    else:
+        expect(ranked_box.locator(".folio-rail")).to_be_hidden()
+        expect(ranked_box.locator(".folio-stage > .topic:visible")).to_have_count(3)
+    assert_unique_ids_and_aria(page)
+    expect(primary_cards.first.locator(".reference")).to_contain_text("Quy chế 2021 · Điều 6")
+    expect(primary_cards.locator(".result-reason .rank-badge")).to_have_text(
+        ["Điểm Hybrid 0,977", "Điểm Hybrid 0,847", "Điểm Hybrid 0,780"])
     main.press("ArrowRight")
     expect(keywords).to_be_focused()
-    expect(keywords).to_have_attribute("aria-selected", "true")
-    expect(warning).to_be_hidden()
-    expect(topics).to_have_count(3)
+    expect(keyword_cards.locator(".result-reason .rank-badge")).to_have_text(
+        ["Điểm BM25 17,212", "Điểm BM25 16,605", "Điểm BM25 15,404"])
+    expect(page.locator("#keyword-tab .match-notice")).to_contain_text("BM25")
+    expect(page.locator("#ranked-tab .match-notice")).to_have_count(0)
     keywords.press("Home")
-    expect(main).to_be_focused()
     expect(main).to_have_attribute("aria-selected", "true")
-    expect(warning).to_be_visible()
+    picker.get_by_role("radio", name="K26 trở đi", exact=True).check()
+    field.fill(TYPO)
+    field.press("Enter")
+    first = select_result(ranked_box, 1, is_desktop)
+    expect(first.locator(".reference")).to_have_text("Quy chế 2026 · Điều 19 · Khoản 5")
+    expect(first).to_have_attribute("data-chunk", "hcmus-qcdt-2026:dieu-19:0006")
+    expect(first.locator(".topic-panel")).to_have_attribute("open", "")
+    expect(first.locator(".result-reason .rank-badge")).to_have_text("Điểm Hybrid 0,802")
+    for title in ("Đoạn được tìm thấy", "Bản ChatGPT chép từ scan"):
+        expect(first.get_by_text(title, exact=False).first).to_be_visible()
+    toc_btn = first.locator(".topic-body > .reading-toolbar > .toc-toggle-btn")
+    toc = first.locator(".topic-body > .clause-toc")
+    toc_btn.press("Enter")
+    expect(toc).to_be_visible()
+    expect(toc.get_by_role("button", name=re.compile(r"^Khoản "))).to_have_count(5)
+    expect(toc.get_by_role("button", name=re.compile(r"^Khoản 5"))).to_contain_text("Có đoạn được tìm thấy")
+    toc.get_by_role("button", name=re.compile(r"^Khoản 1")).press("Space")
+    panel = first.locator(".topic-body > .folio-body > .clause-panel:visible")
+    expect(panel.get_by_role("heading")).to_be_focused()
+    expect(first.locator(".topic-body > .clause-quickbar")).to_be_visible()
+    expect(panel.locator(".printed-points > li")).to_have_count(6)
+    assert [text[:2] for text in panel.locator(".printed-points > li").all_text_contents()] == [
+        "a)", "b)", "c)", "d)", "e)", "f)"]
+    expect(panel).to_contain_text("Tích lũy đủ số học phần")
+    expect(panel.get_by_role("link", name="QĐ 3087/QĐ-KHTN")).to_have_attribute(
+        "href", re.compile(r"https://www\.hcmus\.edu\.vn/.+QD3087_.+\.pdf$"))
+    save(page, screenshots, "khoan-1-tu-khoan-5")
+    assert_reflow(page)
+    panel.get_by_role("button", name="Về đoạn được tìm thấy").press("Enter")
+    expect(first.locator(".topic-body > .reading-toolbar .passage-label")).to_be_focused()
+    expect(first.locator(".topic-body > .clause-quickbar")).to_be_hidden()
+    expect(first).to_have_attribute("data-chunk", "hcmus-qcdt-2026:dieu-19:0006")
+    if is_desktop:
+        # Verify keyboard ArrowDown switching on Left Rail preserves focus
+        rail1 = ranked_box.locator(".folio-rail .rail-card[data-rank='1']")
+        rail1.focus()
+        page.keyboard.press("ArrowDown")
+        expect(ranked_box.locator(".folio-rail .rail-card[data-rank='2']")).to_be_focused()
+        page.keyboard.press("ArrowDown")
+        expect(ranked_box.locator(".folio-rail .rail-card[data-rank='3']")).to_be_focused()
+        related = ranked_box.locator(".folio-stage > .topic[data-rank='3']")
+    else:
+        related = select_result(ranked_box, 3, False)
+    expect(related.locator(".reference")).to_contain_text("Điều 12")
+    expect(related.locator(".topic-body > .clause-toc [data-clause]")).not_to_have_count(0)
+    related.locator(".related-articles > summary").click()
+    expect(related.locator(".edition summary", has_text="Điều 13 · Khoản 4")).to_be_visible()
 
-    for text, count in (("ốm", 1), ("LMS", 2)):
-        field.fill(text)
-        field.press("Enter")
-        keywords.click()
-        expect(topics).to_have_count(count)
-        if count == 1:
-            reason = open_reason(topics.first.locator(".topic-body"), SCORE)
-            expect(reason).to_contain_text("BM25")
-            capture("mot-chu-de")
+    picker.get_by_role("radio", name="K24", exact=True).check()
+    field.fill("Điểm trung bình tích lũy được tính như thế nào theo quy chế 2026 và xếp loại ra sao?")
+    field.press("Enter")
+    expect(page.locator("#ranked-tab .sent-query")).to_contain_text("K24 · Quy chế 2021")
+    expect(page.locator("#ranked-tab .scope-guidance")).to_contain_text("Trường lựa chọn")
+    table_rank = int(primary_cards.filter(has=page.locator(".reference", has_text="Điều 15")).first.get_attribute("data-rank"))
+    table_card = select_result(ranked_box, table_rank, is_desktop)
+    table_card.locator(".topic-body > .reading-toolbar > .toc-toggle-btn").click()
+    table_toc = table_card.locator(".topic-body > .clause-toc")
+    table_toc.get_by_role("button", name=re.compile(r"^Khoản 2")).click()
+    panel = table_card.locator(".topic-body > .folio-body > .clause-panel:visible")
+    expect(panel.locator("math")).to_have_count(1)
+    expect(panel.locator("table")).to_have_count(2)
+    expect(panel.get_by_role("link", name="Xem QĐ 91/QĐ-KHTN")).to_be_visible()
+    expect(panel.get_by_text("Từ 6 đến cận 7", exact=True)).to_be_visible()
+    for table in panel.locator(".table-scroll").all():
+        table.focus()
+        expect(table).to_be_focused()
+    save(page, screenshots, "bang-gpa-va-qd91")
+    assert_reflow(page)
 
+    page.add_style_tag(content="""
+        #regulations * {line-height:1.5!important; letter-spacing:.12em!important;word-spacing:.16em!important;}
+        #regulations p {margin-block-end:2em!important;}
+        """)
+    expect(panel.get_by_text("Từ 6 đến cận 7", exact=True)).to_be_visible()
+    assert_reflow(page)
+    page.reload()
+    picker.get_by_role("radio", name="Tra cứu chung", exact=True).check()
     field.fill("jjjqzxvqqqzz")
     field.press("Enter")
+    expect(primary_cards).to_have_count(3)
     keywords.click()
-    expect(page.locator(".empty-keywords:visible")).to_contain_text("Không có từ khóa")
-    expect(topics).to_have_count(0)
-    capture("tu-khoa-trong")
+    expect(page.locator("#keyword-tab .empty-keywords")).to_contain_text("Không có từ khóa")
+    expect(keyword_cards).to_have_count(0)
     field.fill(" ")
     field.press("Enter")
-    expect(warning).to_be_visible()
-    expect(warning).to_contain_text("Nhập câu hỏi")
-    expect(topics).to_have_count(0)
-    expect(page.get_by_role("button", name="Khi nào sinh viên được hoãn thi?")).to_be_visible()
-    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    expect(feedback).to_contain_text("Nhập câu hỏi")
+    expect(primary_cards).to_have_count(0)
+    field.fill("sinh viên " * 300)
+    field.press("Enter")
+    expect(root.locator("#search-status")).to_contain_text("vượt giới hạn")
 
 
-def check_d1(page: Page, url: str, screenshots: Path | None, width: int) -> None:
+def check_d1(page: Page, url: str, screenshots: Path | None) -> None:
     page.goto(url)
+    is_desktop = page.viewport_size["width"] >= 1080
     hcmus = page.get_by_role("tab", name="HCMUS", exact=True)
-    expect(hcmus).to_have_attribute("aria-selected", "true")
-    d1 = page.get_by_role("tab", name="ViRHE4QA (D1)", exact=True)
-    hcmus.focus()
     hcmus.press("ArrowRight")
+    d1 = page.get_by_role("tab", name="Quy chế UIT (ViRHE4QA)", exact=True)
     expect(d1).to_be_focused()
     expect(d1).to_have_attribute("aria-selected", "true")
-    question = page.get_by_role("textbox", name="Câu hỏi D1", exact=True)
-    prompt = "Điều kiện xét công nhận tốt nghiệp là gì"
-    expect(question).to_be_hidden()
-    track = page.locator("#uit-track")
-    track.get_by_role("radio", name="Chính quy", exact=True).check()
-    button = page.get_by_role("button", name="Tra cứu D1", exact=True)
-    button.focus()
-    button.press("Shift+Tab")
-    expect(question).to_be_focused()
-    expect(question).to_have_css("outline-style", "solid")
-    if width <= 440:
-        page.wait_for_function("""() => Math.abs(document.querySelector('#d1-submit').clientWidth -
-            document.querySelector('#d1-question textarea').clientWidth) <= 2""")
-    else:
-        assert abs(button.bounding_box()["height"] - question.bounding_box()["height"]) <= 2
-    question.fill(prompt)
-    question.press("Enter")
-    cards = page.locator("#d1-results .topic:visible")
-    expect(cards).to_have_count(3, timeout=360_000)
-    expect(cards.first.locator(".topic-summary")).to_contain_text("Đào tạo đại học chính quy theo học chế tín chỉ · Điều 33")
-    expect(cards.first.locator(".rank-badge")).to_have_text(re.compile(r"Điểm Hybrid \d,\d{3}"))
-    details = cards.first.locator(".topic-panel")
-    if details.get_attribute("open") is None:
-        details.locator(":scope > summary").click()
-    # Rounded cosines of the two UIT excerpts for this question in the pinned demo.
-    expect(cards.first.get_by_role("heading", level=2)).to_contain_text("xét tốt nghiệp")
-    reason = open_reason(cards.first.locator(".topic-body"), "Điểm khớp với câu hỏi: 0,79.")
-    expect(reason).to_contain_text("tiêu đề Điều")
-    source = cards.first.locator(".read-more").filter(has_text="Xem toàn bộ đoạn nguồn")
-    expect(source.locator(".d1-text")).to_be_visible()
-    if screenshots:
-        page.screenshot(path=screenshots / f"{width}-diem-doan-uit.png")
-    toggle = cards.first.get_by_text("Xem toàn bộ đoạn nguồn", exact=True)
-    toggle.press("Enter")
-    expect(source.locator(".d1-text")).to_be_hidden()
-    toggle.press("Enter")
-    expect(cards.first.locator(".read-more .d1-text")).to_contain_text("nghĩa vụ học phí")
-    expect(cards.first.get_by_role("link", name="Mở PDF UIT · trang 25–26")).to_be_visible()
-    expect(cards.first.locator(".d1-citation")).to_contain_text("raw_excel/train.xlsx")
-    expect(page.get_by_text("Tra văn bản khác của Trường")).to_be_hidden()
-    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    track.get_by_role("radio", name="Từ xa", exact=True).check()
-    expect(cards).to_have_count(0)
+    picker = page.locator("#uit-track")
+    field = page.locator("#d1-question textarea")
+    button = page.locator("#d1-submit")
     feedback = page.locator("#d1-feedback")
-    expect(feedback).to_contain_text("Lựa chọn đã thay đổi")
-    expect(question).to_have_value(prompt)
-    question.press("Enter")
-    expect(cards.first.locator(".topic-summary")).to_contain_text("Đào tạo từ xa trình độ đại học · Điều 19")
-    if cards.first.locator(".topic-panel").get_attribute("open") is None:
-        cards.first.locator(".topic-summary").click()
-    open_reason(cards.first.locator(".topic-body"), "Điểm khớp với câu hỏi: 0,74.")
-    for card in cards.all():
-        expect(card.locator(".reference")).to_contain_text("Đào tạo từ xa")
-    # Compare the UIT scores with the saved ranking for D1-dev question 9542.
-    track.get_by_role("radio", name="Tra cứu chung", exact=True).check()
-    question.fill("Việc làm KLTN có thể bị dừng giữa chừng không?")
-    question.press("Enter")
-    expect(cards.locator(".rank-badge")).to_have_text(["Điểm Hybrid 0,997", "Điểm Hybrid 0,973", "Điểm Hybrid 0,848"])
-    question.fill(prompt)
-    expect(feedback).to_contain_text("Câu hỏi đã thay đổi")
-    route_pattern = "**/gradio_api/queue/join*"
-    held = []
-    page.route(route_pattern, lambda route: held.append(route))
-    try:
-        with page.expect_request(lambda request: "/gradio_api/queue/join" in request.url):
-            button.click()
-        expect(feedback).to_have_text("Đang tra cứu…")
-        expect(cards).to_have_count(0)
-        held[0].abort("internetdisconnected")
-        expect(feedback).to_contain_text("Nhấn Tra cứu D1 để thử lại")
-        expect(question).to_have_value(prompt)
-        if screenshots:
-            page.screenshot(path=screenshots / f"{width}-uit-thu-lai.png")
-    finally:
-        page.unroute(route_pattern)
-    question.press("Enter")
-    expect(cards).to_have_count(3)
-    expect(feedback).to_be_empty()
-    question.fill("sinh viên " * 300)
-    question.press("Enter")
-    expect(page.locator("#d1-results [role=status]")).to_contain_text("vượt giới hạn")
-    question.fill(" ")
+    d1_box = page.locator("#d1-results")
+    cards = d1_box.locator(".topic")
+    expect(field).to_be_visible()
+    button.click()
+    expect(feedback).to_contain_text("Chọn hệ đào tạo")
+    picker.get_by_role("radio", name="Chính quy", exact=True).check()
+    button.press("Shift+Tab")
+    expect(field).to_be_focused()
+    field.fill(GRADUATION.rstrip("?"))
+    field.press("Enter")
+    # The optional corpus can still be building when the HCMUS form first becomes ready.
+    expect(cards).to_have_count(3, timeout=120000)
+    first = select_result(d1_box, 1, is_desktop)
+    expect(first.locator(".reference")).to_contain_text("Đào tạo đại học chính quy theo học chế tín chỉ · Điều 33")
+    detail = reason(first, "Cosine của tiêu đề Điều: 0,79.")
+    expect(detail).to_contain_text("raw_excel/train.xlsx")
+    expect(first.locator(".d1-citation")).to_contain_text("Trang PDF 25–26")
+    expect(first.get_by_role("link", name="Mở PDF UIT · trang 25–26")).to_be_visible()
+    source = first.locator(".d1-source-drawer > summary")
+    source.press("Enter")
+    expect(first.locator(".d1-source-drawer .d1-text")).to_be_hidden()
+    source.press("Enter")
+    expect(first.locator(".d1-source-drawer .d1-text")).to_contain_text("nghĩa vụ học phí")
+    save(page, screenshots, "uit-chinh-quy")
+    picker.get_by_role("radio", name="Từ xa", exact=True).check()
     expect(cards).to_have_count(0)
-    page.get_by_role("button", name="Tra cứu D1").click()
-    expect(page.locator("#d1-results")).to_contain_text("Nhập câu hỏi D1")
-    # Keep UIT cards mounted when returning to HCMUS to catch cross-tab status leaks.
-    question.fill(prompt)
-    question.press("Enter")
+    field.press("Enter")
+    first = select_result(d1_box, 1, is_desktop)
+    expect(first.locator(".reference")).to_contain_text("Đào tạo từ xa trình độ đại học · Điều 19")
+    expect(first.get_by_text("Khớp tiêu đề Điều.", exact=True)).to_be_visible()
+    reason(first, "Cosine của tiêu đề Điều: 0,74.")
+    expect(first.locator(".d1-citation")).to_contain_text("Chưa đối chiếu được đúng trang PDF")
+    expect(first.get_by_role("link", name=re.compile("Mở .*PDF UIT"))).to_have_count(0)
+    picker.get_by_role("radio", name="Tra cứu chung", exact=True).check()
+    field.fill(PILOT_9542)
+    field.press("Enter")
+    expect(cards.locator(".result-reason .rank-badge")).to_have_text(
+        ["Điểm Hybrid 0,997", "Điểm Hybrid 0,973", "Điểm Hybrid 0,848"])
+    route_pattern = "**/gradio_api/run/search_d1"
+    page.route(route_pattern, lambda route: route.abort("internetdisconnected"), times=1)
+    field.press("Enter")
+    expect(feedback).to_contain_text("Hãy thử lại")
+    expect(field).to_have_value(PILOT_9542)
+    field.press("Enter")
     expect(cards).to_have_count(3)
-    d1.press("Home")
-    expect(hcmus).to_be_focused()
-    field = page.get_by_role("textbox", name="Câu hỏi", exact=True)
-    cohort = page.locator("#hcmus-cohort")
-    cohort.get_by_role("radio", name="K24", exact=True).check()
-    field.fill(prompt)
+    assert_unique_ids_and_aria(page)
+    assert_reflow(page)
+
+
+def check_response_order(page: Page, url: str) -> None:
+    page.add_init_script("""
+        const realFetch = window.fetch;
+        window.searchFinished = [];
+        window.fetch = async (resource, options) => {
+            if (!String(resource).endsWith("/gradio_api/run/search")) return realFetch(resource, options);
+            const {signal, ...request} = options;
+            try { return await realFetch(resource, request); }
+            finally { window.searchFinished.push(JSON.parse(request.body).data[0]); }
+        };
+        """)
+    page.goto(url)
+    field = page.locator("#question textarea")
+    notice = page.locator("#search-feedback")
+    scope = page.locator("#hcmus-cohort")
+    ranked = page.locator("#ranked-response")
+    lexical = page.locator("#keyword-response")
+    scope.get_by_role("radio", name="K26 trở đi", exact=True).check()
+    held = []
+    pattern = "**/gradio_api/run/search"
+    page.route(pattern, lambda route: held.append(route))
+    for i, query in enumerate((TYPO, "Khi nào sinh viên được hoãn thi?", TYPO, TYPO), 1):
+        field.fill(query)
+        with page.expect_request(lambda req: req.url.endswith("/run/search")):
+            field.press("Enter")
+        page.wait_for_function("document.querySelector('#regulations').dataset.searchState === 'loading'")
+        expect(notice).to_have_text(LOADING)
+        assert len(held) == i
+    latest = held[-1].fetch()
+    held[-1].fulfill(response=latest)
+    expect(ranked.locator(".topic").first).to_have_attribute("data-chunk", "hcmus-qcdt-2026:dieu-19:0006")
+    visible_before = (ranked.inner_html(), lexical.inner_html())
+    assert all(visible_before)
+    held[2].abort("internetdisconnected")
+    held[1].fulfill(response=held[1].fetch())
+    held[0].fulfill(response=held[0].fetch())
+    page.wait_for_function("window.searchFinished.length === 4")
+    assert visible_before == (ranked.inner_html(), lexical.inner_html())
+    expect(notice).to_have_text("Đã có kết quả tra cứu.")
+    with page.expect_request(lambda req: req.url.endswith("/run/search")):
+        field.press("Enter")
+    scope.get_by_role("radio", name="K24", exact=True).check()
+    held[-1].fulfill(response=held[-1].fetch())
+    page.wait_for_function("window.searchFinished.length === 5")
+    expect(ranked.locator(".topic")).to_have_count(0)
+    expect(notice).to_contain_text("đã thay đổi")
+    field.dispatch_event("compositionstart")
+    field.dispatch_event("keydown", {"key": "Enter", "isComposing": True})
+    field.dispatch_event("compositionend")
+    assert len(held) == 5
+    uit = page.get_by_role("tab", name="Quy chế UIT (ViRHE4QA)", exact=True)
+    if uit.is_visible():
+        with page.expect_request(lambda req: req.url.endswith("/run/search")):
+            field.press("Enter")
+        uit.click()
+        page.get_by_role("tab", name="HCMUS", exact=True).click()
+        held[-1].fulfill(response=held[-1].fetch())
+        page.wait_for_function("window.searchFinished.length === 6")
+        expect(ranked.locator(".topic")).to_have_count(0)
+    with page.expect_request(lambda req: req.url.endswith("/run/search")):
+        field.press("Enter")
+    held[-1].fulfill(status=500, content_type="application/json", body='{"error":"Model unavailable"}')
+    expect(notice).to_contain_text("Hãy thử lại")
+    expect(field).to_have_value(TYPO)
+    expect(ranked.locator(".topic")).to_have_count(0)
+    page.unroute(pattern)
     field.press("Enter")
-    main = page.locator("#ranked-tab .topic:visible")
-    expect(main.first.locator(".reference")).to_have_text("Quy chế 2021 · Điều 17 · Khoản 3")
-    expect(main.first.locator(".rank-badge")).to_have_text("Chọn theo khóa")
-    reason = open_reason(main.first.locator(".topic-body"), "Bạn đã chọn K24. Khoản 3 Điều 17 của Quy chế 2021")
-    expect(reason).not_to_contain_text("Điểm khớp")
-    if screenshots:
-        page.screenshot(path=screenshots / f"{width}-ly-do-k24.png")
-    expect(main.first.locator(".topic-body > .passage").get_by_text("f) Sinh viên đã đủ điều kiện", exact=False)).to_be_visible()
-    expect(main.first.locator(".topic-panel[open] .topic-body > .passage").first).to_contain_text("Tích lũy đủ")
-    expect(main.first.locator(".edition > summary").filter(has_text="Quy chế 2026").first).to_be_attached()
-    expect(page.locator("#search-status")).to_contain_text("có lợi hơn")
-    alternate = main.first.locator(".edition").filter(has=page.locator("summary", has_text="Quy chế 2026 · Điều 19 · Khoản 1"))
-    alternate.locator(":scope > summary").click()
-    open_reason(alternate, "Bản 2026 được mở để đối chiếu với quy chế 2021")
-    cohort.get_by_role("radio", name="K26 trở đi", exact=True).check()
-    expect(main).to_have_count(0)
-    expect(field).to_have_value(prompt)
-    field.press("Enter")
-    expect(main.first.locator(".reference")).to_have_text("Quy chế 2026 · Điều 19 · Khoản 1")
-    expect(main.first.locator(".rank-badge")).to_have_text("Chọn theo khóa")
-    reason = open_reason(main.first.locator(".topic-body"), "Bạn đã chọn K26 trở đi. Khoản 1 Điều 19 của Quy chế 2026")
-    expect(reason).not_to_contain_text("Điểm khớp")
-    if screenshots:
-        page.screenshot(path=screenshots / f"{width}-ly-do-k26.png")
-    expect(main.first.locator(".topic-body > .passage").get_by_text("f) Thỏa các quy định", exact=False)).to_be_visible()
-    expect(main.first.locator(".topic-panel[open] .topic-body > .passage").first).to_contain_text("Tích lũy đủ")
-    expect(main.locator(".reference, .edition > summary").filter(has_text="Quy chế 2021")).to_have_count(0)
-    expect(page.get_by_role("link", name="Tra văn bản khác của Trường")).to_be_visible()
-    page.get_by_role("tab", name="Từ khóa (BM25)", exact=True).click()
-    keyword_cards = page.locator("#keyword-tab .topic-summary:visible")
-    expect(keyword_cards.first.locator(".rank-badge")).to_have_text("Chọn theo khóa")
-    expect(keyword_cards.nth(1).locator(".rank-badge")).to_have_text(re.compile(r"Điểm BM25 -?\d+,\d{3}"))
-    field.fill(" ")
-    field.press("Enter")
-    expect(page.locator("#search-status")).to_contain_text("Nhập câu hỏi")
-    expect(page.locator("#search-status")).to_be_visible()
+    expect(ranked.locator(".topic")).to_have_count(3)
 
 
 def main() -> None:
@@ -308,14 +359,17 @@ def main() -> None:
         args.screenshots.mkdir(parents=True, exist_ok=False)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="chrome")
-        for width, height in ((1440, 960), (320, 740)):
+        for width, height in ((1440, 900), (1280, 720), (440, 800), (390, 800), (320, 740)):
             page = browser.new_page(viewport={"width": width, "height": height}, locale="vi-VN")
             page.set_default_timeout(15000)
-            check_journey(page, args.url, args.screenshots, width)
+            check_hcmus(page, args.url, args.screenshots)
             if args.d1:
-                check_d1(page, args.url, args.screenshots, width)
+                check_d1(page, args.url, args.screenshots)
             page.close()
-            print(f"Chrome {width} x {height}: passed")
+            print(f"Chrome {width} x {height}: passed", flush=True)
+        page = browser.new_page()
+        check_response_order(page, args.url)
+        print("Chrome: A/B/A, duplicate send, late failure, stale cohort and IME checks passed", flush=True)
         browser.close()
 
 

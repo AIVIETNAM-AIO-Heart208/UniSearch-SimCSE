@@ -3,7 +3,6 @@
 import json
 import unicodedata
 from hashlib import sha256
-from pathlib import Path
 
 import pytest
 
@@ -57,7 +56,8 @@ def test_saved_display_comparison_uses_the_frozen_control_and_all_four_query_sli
     result = json.loads((CONTROL.parent / "edition-display-pilot/summary.json").read_bytes())
     control = (CONTROL / "summary.json").read_bytes()
     assert sha256(control).hexdigest() == result["control_summary_sha256"]
-    assert sha256(Path("apps/search.css").read_bytes()).hexdigest() == result["source_sha256"]["search.css"]
+    # Both historical runs are pinned to the stylesheet used by the frozen control.
+    assert json.loads(control)["run"]["source_sha256"]["apps/search.css"] == result["source_sha256"]["search.css"]
     original = {r["qid"]: r for r in map(json.loads, (CONTROL / "predictions.jsonl").read_bytes().splitlines())}
     assert len(result["cases"]) == len(original) == 16
     assert result["config"] == json.loads(control)["config"]

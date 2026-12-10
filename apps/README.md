@@ -1,10 +1,10 @@
 # Tra cứu quy chế đào tạo
 
-Demo mở ở **HCMUS** và luôn có tab **Tài liệu của tôi**. Khi có corpus ViRHE4QA, ứng dụng thêm tab **ViRHE4QA (D1)**. Mỗi nguồn có ô hỏi và kết quả riêng.
+Demo mở ở **HCMUS** và luôn có tab **Tài liệu của tôi**. Khi có corpus D1, ứng dụng thêm tab **Quy chế UIT (ViRHE4QA)**. Mỗi nguồn có phạm vi, câu hỏi và kết quả riêng.
 
 ## Tài liệu của tôi
 
-Chọn **Tài liệu của tôi → Thêm tài liệu**, mở một PDF có lớp chữ hoặc TXT UTF-8 và đọc phần xem trước. Bấm **Lập chỉ mục**. Chọn tài liệu trong danh sách, gõ câu hỏi tiếng Việt và nhấn **Enter** hoặc **Tra cứu**. Đổi tài liệu rồi nhấn Enter để hỏi lại trong tài liệu vừa chọn. Mỗi lượt tìm trong một file và hiện tối đa ba trích đoạn. Dùng **Mở trang N** để đối chiếu PDF hoặc xem dải dòng ghi trong kết quả TXT.
+Chọn **Tài liệu của tôi → Thêm tài liệu**, mở một PDF có lớp chữ hoặc TXT UTF-8 và đọc phần xem trước. Bấm **Lập chỉ mục**. Chọn tài liệu trong danh sách, gõ câu hỏi tiếng Việt và nhấn **Enter** hoặc **Tra cứu**. Đổi tài liệu rồi nhấn Enter để hỏi lại trong tài liệu vừa chọn. Mỗi lượt hiện tối đa ba đoạn trong tệp đã chọn. Dùng **Mở PDF ở trang N** để đối chiếu trang vật lý hoặc xem dải dòng ghi trong kết quả TXT. **Đọc thêm ngữ cảnh** xuất hiện khi chỉ mục có cửa sổ cùng đoạn với phần chồng lấn khớp. Với đoạn tiếp sang trang khác, mở bản PDF để đọc tiếp.
 
 Nếu tab báo chưa nhận được kết quả lập chỉ mục, kiểm tra kết nối rồi thử lại. Tệp ở phần xem trước và tài liệu đang tra cứu vẫn được giữ, kể cả khi máy chủ đã nhận yêu cầu nhưng trình duyệt mất luồng kết quả. Khi tiêu điểm trở về **Lập chỉ mục**, nhấn **Enter** để thử lại. Nếu máy chủ đã lưu tệp thì lần thử lại chọn mục đã lưu.
 
@@ -22,13 +22,13 @@ Khi chỉ mục hỏng, dùng cùng thao tác để dựng lại từ bản gố
 
 Chọn **Chính quy**, **Từ xa** hoặc **Tra cứu chung** trước khi nhập câu hỏi. Hai lựa chọn theo hệ chỉ tìm trong văn bản đã xác định hệ qua tên nguồn. Tra cứu chung tìm trên toàn bộ D1, kể cả các văn bản chưa xác định hệ.
 
-Thử câu **Điều kiện xét công nhận tốt nghiệp là gì** rồi nhấn **Enter** hoặc **Tra cứu D1**. Khi chọn chính quy, Điều 33 ghi **Đào tạo đại học chính quy theo học chế tín chỉ**. Khi chọn từ xa, Điều 19 ghi **Đào tạo từ xa trình độ đại học**. Hai điều cùng tên thuộc hai quy chế khác nhau.
+Thử câu **Điều kiện xét công nhận tốt nghiệp là gì** rồi nhấn **Enter** hoặc **Tra cứu**. Khi chọn chính quy, Điều 33 ghi **Đào tạo đại học chính quy theo học chế tín chỉ**. Khi chọn từ xa, Điều 19 ghi **Đào tạo từ xa trình độ đại học**. Hai điều cùng tên thuộc hai quy chế khác nhau.
 
-Mở thẻ để xem trích đoạn, tên văn bản và dòng trong bộ dữ liệu của tác giả. Nếu kết quả đầu tiên mở ra và chỉ khớp với tiêu đề Điều, thẻ mở luôn **Xem toàn bộ đoạn nguồn** để bạn đọc nội dung bên dưới. Điểm giải thích khi đó thuộc về tiêu đề. Bạn có thể thu gọn phần này hoặc mở **Mã đoạn trích** để lấy mã đối chiếu.
+Mở thẻ để xem trích đoạn, tên văn bản và dòng trong bộ dữ liệu của tác giả. Nếu kết quả đầu tiên mở ra và chỉ khớp với tiêu đề Điều, thẻ mở phần nguồn để bạn đọc nội dung bên dưới. **Vì sao có kết quả này?** cho biết mã đoạn và điểm của tiêu đề. Khi chưa kiểm được phần nối, ứng dụng hiện từng đoạn riêng.
 
 Chọn **Mở PDF UIT** để tới đúng trang đã kiểm. Với hai văn bản dùng Internet Archive, liên kết ghi **Mở bản lưu PDF UIT**. Nếu dịch vụ lưu trữ tạm ngừng cho tải, chọn **Bộ dữ liệu gốc ViRHE4QA** và tìm dòng được ghi trong `raw_excel/train.xlsx`. D1 tra cứu phiên bản văn bản trong bộ dữ liệu, gồm cả văn bản cũ. [Độ phủ theo văn bản](../data/README.md#nguồn-văn-bản-d1)
 
-Từ gốc repo, chạy cùng lệnh mở app ở mục [Chạy cục bộ](#chạy-cục-bộ). App tự tìm corpus theo thứ tự `outputs/d1-test/inputs/corpus.jsonl`, `data/processed/d1/dense/corpus.jsonl`, rồi `data/processed/d1/corpus.jsonl`. Có thể chỉ định tệp bằng `--d1-corpus "đường-dẫn/corpus.jsonl"`. Nếu không tìm thấy corpus D1, hai tab **HCMUS** và **Tài liệu của tôi** vẫn sử dụng được. Để bật D1 từ bản clone hoặc gói giải nén, tải CSV đã ghim và chạy `data/prepare_virhe4qa.py` theo [hướng dẫn dữ liệu D1](../experiments/external_dataset/README.md), rồi mở lại app. HCMUS và D1 lập chỉ mục riêng trong bộ nhớ từ cùng checkpoint. Thư viện lưu chỉ mục theo từng tệp đã nhập.
+Từ gốc repo, chạy cùng lệnh mở app ở mục [Chạy cục bộ](#chạy-cục-bộ). App tự tìm corpus theo thứ tự `outputs/d1-test/inputs/corpus.jsonl`, `data/processed/d1/dense/corpus.jsonl`, rồi `data/processed/d1/corpus.jsonl`. Có thể chỉ định tệp bằng `--d1-corpus "đường-dẫn/corpus.jsonl"`. Nếu không tìm thấy corpus D1, hai tab **HCMUS** và **Tài liệu của tôi** vẫn sử dụng được. Để bật D1 từ bản clone hoặc gói giải nén, tải CSV đã ghim và chạy `data/prepare_virhe4qa.py` theo [hướng dẫn dữ liệu D1](../experiments/external_dataset/README.md), rồi mở lại app. HCMUS và D1 lập chỉ mục riêng từ cùng checkpoint và lưu cache NPZ có kiểm checksum SHA-256 trong `<library-path>/.index-cache` (lần chạy lạnh đầu tiên trên CPU cần khoảng 1 phút cho HCMUS và khoảng 3 phút nền cho D1, giao diện hiện thông báo đợi sau 5 giây với giới hạn 360 giây; từ lần mở sau cả hai nguồn nạp dưới 1 giây). Thư viện lưu chỉ mục theo từng tệp đã nhập.
 
 ## Tra cứu HCMUS
 
@@ -36,17 +36,18 @@ Chọn khóa tuyển sinh trước khi nhập câu hỏi. K21–K25 tra quy ch�
 
 Hỏi **Điều kiện xét công nhận tốt nghiệp là gì** để mở danh sách điều kiện trong **Điều 17 khoản 3** với K21–K25, hoặc **Điều 19 khoản 1** từ K26. Demo nhận diện các cách hỏi chung về điều kiện và kiểm tra câu dẫn cùng danh sách trong nguồn. Khi tìm thấy đúng một khoản như vậy ở phiên bản đang hiển thị, demo đưa khoản đó lên đầu và mở trọn danh sách từ điểm a đến điểm f. Các câu hỏi cụ thể về nộp hồ sơ, người ký hoặc xếp hạng vẫn dùng cách xếp hạng thông thường.
 
-Nhập câu hỏi về quy chế đào tạo của HCMUS và nhấn **Enter** hoặc **Tra cứu**. Tab **Kết quả tra cứu** mở chủ đề đầu tiên khi độ khớp đạt ngưỡng hoặc khi chưa cấu hình ngưỡng. Nếu độ khớp thấp, tab này thu gọn các chủ đề và chỉ rõ Điều, Khoản cần đối chiếu. Với học bổng, học phí hoặc chính sách khác, liên kết **Tra văn bản khác của Trường** mở [danh mục của Phòng Thanh tra – Pháp chế](https://ttpc.hcmus.edu.vn/he-thong-van-ban-quan-ly-noi-bo/).
+Nhập câu hỏi về quy chế đào tạo của HCMUS và nhấn **Enter** hoặc **Tra cứu**. Cả **Kết quả kết hợp (Hybrid)** và **Từ khóa (BM25)** dùng cảnh báo và quy tắc mở thẻ đầu theo đoạn của chính tab. Bạn vẫn có thể mở thẻ khi độ khớp thấp. Với học bổng, học phí hoặc chính sách khác, liên kết **Tra văn bản khác của Trường** mở [danh mục của Phòng Thanh tra – Pháp chế](https://ttpc.hcmus.edu.vn/he-thong-van-ban-quan-ly-noi-bo/).
 
 ## Trích đoạn trên giao diện
 
-- Cạnh số hạng trên cả HCMUS và UIT có **Điểm Hybrid** cho cách tra kết hợp từ khóa và ngữ nghĩa, hoặc **Điểm BM25** cho cách tra từ khóa. Demo hiển thị điểm của Điều dùng để xếp hạng, làm tròn ba chữ số thập phân. Ở chế độ chỉ tra ngữ nghĩa, nhãn là **Điểm SimCSE-VN**. Khi HCMUS gộp nhiều Điều vào một chủ đề và mở bản khác với Điều quyết định thứ hạng, dòng **Xếp theo Điều…** cho biết nguồn điểm. Dùng điểm để so các kết quả của cùng một lượt tra trên cùng nguồn và phương pháp.
-- Với khoản tốt nghiệp được ưu tiên, sinh viên thấy **Chọn theo khóa** cạnh số hạng. Ở **Tra cứu chung**, nhãn tương ứng là **Chọn theo điều kiện tốt nghiệp**.
-- Mở **Vì sao có kết quả này?** dưới đoạn trích trên HCMUS hoặc UIT để xem **Điểm khớp với câu hỏi**. Đây là độ tương đồng ngữ nghĩa (cosine) giữa câu hỏi và đoạn được chọn, trên thang từ −1 đến 1, làm tròn hai chữ số. Mỗi phiên bản có điểm riêng. Trên tab **Từ khóa (BM25)**, thứ tự vẫn dựa trên mức khớp từ khóa. Khi tra trực tiếp điều kiện tốt nghiệp HCMUS, mục này giải thích khóa đã chọn và khoản liệt kê điều kiện. Bản 2026 dành cho K21–K25 ghi rõ mục đích đối chiếu.
-- Mỗi tab có tối đa ba chủ đề theo thứ tự truy hồi. Mỗi chủ đề ghi năm quy chế, Điều, Khoản nếu có và tên Điều. Trong chế độ tra cứu chung, bản 2026 đứng trước. Mở dòng của bản 2021 để so sánh. Số hiệu dưới trích đoạn dẫn đến văn bản gốc của Trường. Mục **Áp dụng theo khóa tuyển sinh** tập hợp tên văn bản, hiệu lực và quy định chuyển tiếp. Nếu một Điều có sửa đổi, đường dẫn đến quyết định sửa đổi nằm ngay trên đoạn cần đối chiếu.
-- Tab **Từ khóa (BM25)** chỉ liệt kê chủ đề có ít nhất một Điều nhận điểm từ khóa khác 0. Khi chỉ bản đối chiếu có tín hiệu, dòng mở bản đó ghi **Khớp từ khóa**. Nếu không có chủ đề đủ điều kiện, tab gợi ý cách đổi từ khóa. Cảnh báo độ khớp của phương pháp tra cứu chỉ hiện ở tab đã tính cảnh báo.
-- Khi sửa câu hỏi hoặc đổi lựa chọn, giao diện ẩn kết quả cũ. Cả hai nguồn hiện **Đang tra cứu…** trong lúc chờ. Nếu gửi thất bại, ô nhập giữ câu hỏi và thông báo chỉ rõ nút gửi lại.
-- Dùng phím **Tab** để tới ô hỏi hoặc nhóm tab. Khi tiêu điểm nằm trên tên tab, dùng **←** hoặc **→** để chuyển giữa các tab hiện trên hàng. Trên màn hình hẹp, dùng **Tab** tới nút dấu ba chấm **Các nguồn tra cứu khác**. Nhấn **Enter** hoặc **Space** để mở hoặc đóng danh sách. Khi danh sách mở, dùng **Tab** tới nguồn cần chọn và **Enter** để mở nguồn đó.
+- **Bố cục Folio Split và chế độ Sáng/Tối:** từ chiều rộng `1080 CSS px` trở lên, cả ba nguồn hiển thị theo bố cục hai vùng Master–Detail gồm cột danh sách kết quả bên trái (`356 px`, không cắt tiêu đề Điều) và vùng đọc bên phải; dưới `1080 CSS px` tự thu về một cột xếp gọn trên cùng một DOM. Thanh đầu trang có nút chuyển Sáng/Tối (Archival Stone / Neutral Obsidian) mặc định theo cài đặt hệ thống và ghi nhớ lựa chọn trên trình duyệt. Khi tiêu điểm nằm trong cột kết quả bên trái, dùng **↑** / **↓** / **Home** / **End** để chuyển kết quả mà không nhảy cuộn.
+- HCMUS hiện tối đa ba chủ đề. Mỗi thẻ lấy Điều đứng đầu của chủ đề trong phạm vi đang tra cứu; khi tra chung, Điều dẫn đầu có thể thuộc bản 2021 hoặc 2026. Mở **Điều cùng chủ đề** để đọc những Điều liên quan, cũng như bản đối chiếu nếu có.
+- Mở **Xem các Khoản của Điều X** (lưới 2 cột gọn, nhấn **Escape** để đóng và trả tiêu điểm) rồi chọn một Khoản để đọc tại chỗ cùng thanh chuyển nhanh 1 hàng mà không nhảy cuộn. Hai Khoản cùng số được phân biệt theo lần xuất hiện. **Về đoạn được tìm thấy** (hoặc **Về đoạn ưu tiên** trên thẻ ưu tiên tốt nghiệp) trở về đúng đoạn, nguồn và điểm ban đầu. Nếu chưa đối chiếu được toàn văn Điều với chỉ mục, dùng đường dẫn văn bản gốc.
+- Mở **Vì sao có kết quả này?** trên HCMUS hoặc UIT để xem tên phương pháp, điểm xếp hạng và cosine của đoạn hoặc tiêu đề truy xuất. Với lượt thay đoạn hay đổi thứ tự do ưu tiên tốt nghiệp, nhãn **Chọn theo khóa** hoặc **Chọn theo điều kiện tốt nghiệp** xuất hiện và phần giải thích cho biết đoạn truy xuất ban đầu. Thẻ ưu tiên có thể mở dưới ngưỡng và vẫn hiện cảnh báo.
+- Nguồn HCMUS ghi quyết định, ngày, Điều/Khoản và trang vật lý PDF nếu đã xác minh. Với QĐ 3087, giao diện ghi rõ nội dung từ bản ChatGPT chép scan đã hiệu đính và dẫn PDF của Trường để đối chiếu. Khi nguồn có sửa đổi, ghi chú và liên kết quyết định sửa đổi nằm cạnh đoạn liên quan.
+- Tab **Từ khóa (BM25)** chỉ liệt kê chủ đề có ít nhất một Điều nhận điểm từ khóa khác 0 trong phạm vi đã chọn. Nếu không có chủ đề đủ điều kiện, tab gợi ý cách đổi từ khóa.
+- Khi sửa câu hỏi hoặc đổi lựa chọn, giao diện gỡ kết quả cũ. Trong lúc chờ, thông báo ghi **Đang tìm các đoạn trong tài liệu…**. Nếu gửi thất bại, bạn có thể gửi lại câu hỏi đang nhập.
+- Dùng phím **Tab** để tới ô hỏi hoặc nhóm tab. Khi tiêu điểm nằm trên tên tab, dùng **←** hoặc **→** để chuyển giữa các tab hiện trên hàng. Trên màn hình hẹp, dùng **Tab** tới nút dấu ba chấm **Các nguồn tra cứu khác**. Nhấn **Enter** hoặc **Space** để mở hoặc đóng danh sách. Khi danh sách mở, dùng **Tab** tới nguồn cần chọn và **Enter** để mở nguồn đó, hoặc nhấn **Escape** để đóng danh sách và đưa tiêu điểm về nút nguồn.
 - Giao diện nối các dòng của cùng đoạn, bỏ dấu dàn trang, trình bày danh sách, công thức và bảng bằng các phần tử riêng. Nếu đoạn khớp bắt đầu hoặc kết thúc giữa một đoạn văn hay bảng, ứng dụng dùng vị trí ký tự trùng khớp trong cùng Khoản để hiển thị trọn phần đó. Điểm truy hồi được giữ nguyên khi hiển thị trích đoạn. Với câu hỏi về điểm trung bình, mở **Xem bảng xếp loại** để đọc từng khoảng điểm.
 - Bản ChatGPT chép từ bản scan của QĐ 3087 được nhóm hiệu đính theo PDF chính thức. Thông tin ghi công nằm trong [hồ sơ dữ liệu](../data/d2/README.md#file). Sinh viên thấy số hiệu, ngày ban hành và liên kết đến PDF khi tra cứu. [Checklist rà giao diện](../docs/reviews/workspace.md#kiểm-tra-giao-diện-tra-cứu)
 
@@ -77,10 +78,10 @@ Với bản clone, [chuẩn bị corpus HCMUS](../experiments/external_dataset/R
   --weight '0.6' --threshold '0.6201629042625427'
 ```
 
-Nếu môi trường demo đã có từ trước khi thêm tab tài liệu, cập nhật dependency một lần từ gốc repo. Dùng cờ `-E` nếu terminal còn `PYTHONPATH` từ môi trường khác.
+Nếu môi trường demo đã có từ trước hoặc sau khi chỉnh mã trong `src/simcse_lab/`, cài lại gói cục bộ một lần từ gốc repo để lệnh chạy với `-E` luôn dùng đúng mã mới.
 
 ```powershell
-& .\outputs\demo-venv\Scripts\python.exe -E -X utf8 -m pip install ".[demo]"
+& .\outputs\demo-venv\Scripts\python.exe -E -X utf8 -m pip install --no-deps --force-reinstall .
 & .\outputs\demo-venv\Scripts\python.exe -E apps/app.py --model-path outputs/d1-model --corpus data/processed/d2/corpus.jsonl --weight 0.6 --threshold 0.6201629042625427
 ```
 
@@ -121,7 +122,7 @@ Dùng Python 3.11 trong môi trường demo đã cài ở trên và Google Chrom
 
 Để kiểm riêng hai cấu hình có và thiếu corpus D1, cùng thao tác bàn phím trên màn hình hẹp, dùng `& $d1Python -m pytest tests/test_document_library.py -k source_tabs_and_keyboard_disclosure -q -rs`. Hai ca đi qua điểm khởi chạy với corpus kiểm thử cục bộ.
 
-Khi demo đang chạy với cấu hình trên, có thể kiểm hành trình sinh viên bằng Chrome và Python có Playwright (đã thử với Playwright 1.56.0). Thêm `--d1` khi đã nạp ViRHE4QA để kiểm đổi nguồn bằng bàn phím, mở nội dung khi khớp tiêu đề, đối chiếu điểm với bộ phát triển và khôi phục sau lỗi gửi ở cả hai nguồn. Lệnh dùng hai chiều rộng 1440 và 320 px. Để lưu ảnh PNG, thêm `--screenshots` và đường dẫn tới một thư mục mới.
+Sau khi `/config` trả HTTP 200, kiểm hành trình tra cứu bằng Chrome và Python có Playwright (đã thử với Playwright 1.56.0). Thêm `--d1` khi đã nạp ViRHE4QA. Lệnh kiểm từ 1440 đến 320 CSS px, mở Khoản bằng bàn phím, nguồn đã đối chiếu, mất kết nối, IME và phản hồi đến muộn. Để lưu ảnh PNG, thêm `--screenshots` và đường dẫn thư mục mới.
 
 ```powershell
 python -X utf8 tools/check_search_ui.py --url http://127.0.0.1:7860

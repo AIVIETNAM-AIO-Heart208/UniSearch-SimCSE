@@ -537,6 +537,14 @@ def test_browser_hides_stale_results_when_an_import_selects_a_new_document(tmp_p
         try:
             _, url, _ = demo.launch(server_name="127.0.0.1", prevent_thread_lock=True, quiet=True)
             page = browser.new_page()
+            page.add_init_script("""
+                const nativeFetch = window.fetch;
+                window.fetch = (url, options) => {
+                    if (!String(url).endsWith('/gradio_api/run/search_document')) return nativeFetch(url, options);
+                    const {signal, ...request} = options;
+                    return nativeFetch(url, request);
+                };
+                """)
             page.goto(url)
             page.get_by_role("tab", name="Tài liệu của tôi").click()
             picker = page.locator("#library-document input")
@@ -602,19 +610,32 @@ def test_browser_hides_stale_results_when_an_import_selects_a_new_document(tmp_p
             choose("A.txt")
             playwright.expect(page.locator("#library-import-status")).to_be_hidden()
             question.fill("Chậm: hạn nộp hồ sơ?")
-            previous = page.locator(".library-response").get_attribute("data-request")
             question.press("Enter")
             assert searching.wait(10)
             choose(b.name)
             choose("A.txt")
-            allow_search.set()
-            page.wait_for_function(
-                """old => {
-                    const response = document.querySelector(".library-response");
-                    return response && response.dataset.request !== old;
-                }""", arg=previous,
-            )
+            with page.expect_response(lambda response: response.url.endswith("/run/search_document")) as late:
+                allow_search.set()
+            assert late.value.ok
+            late.value.finished()
+            playwright.expect(page.locator("#library-response")).to_be_empty()
             playwright.expect(shown).to_have_count(0)
+
+            searching.clear()
+            allow_search.clear()
+            question.press("Enter")
+            assert searching.wait(10)
+            page.get_by_text("Quản lý tài liệu", exact=True).click()
+            page.get_by_role("button", name="Lập lại chỉ mục", exact=True).click()
+            playwright.expect(page.locator("#library-import-status")).to_contain_text("Đã lập lại chỉ mục")
+            with page.expect_response(lambda response: response.url.endswith("/run/search_document")) as late:
+                allow_search.set()
+            assert late.value.ok
+            late.value.finished()
+            playwright.expect(page.locator("#library-response")).to_be_empty()
+            question.press("Enter")
+            playwright.expect(shown).to_have_attribute("data-document", a.id)
+            playwright.expect(shown).to_contain_text("5 ngày")
         finally:
             allow_import.set()
             allow_search.set()
@@ -784,7 +805,7 @@ def test_browser_cli_source_tabs_and_keyboard_disclosure(tmp_path, monkeypatch, 
             desktop = browser.new_page(viewport={"width": 1440, "height": 960}, locale="vi-VN")
             desktop.goto(url)
             desktop_sources = desktop.locator("#source-tabs > .tab-wrapper > [role=tablist]")
-            expected = ["HCMUS", "ViRHE4QA (D1)", "Tài liệu của tôi"] if has_d1 else ["HCMUS", "Tài liệu của tôi"]
+            expected = ["HCMUS", "Quy chế UIT (ViRHE4QA)", "Tài liệu của tôi"] if has_d1 else ["HCMUS", "Tài liệu của tôi"]
             playwright.expect(desktop_sources.get_by_role("tab")).to_have_text(expected)
             playwright.expect(desktop_sources.get_by_role("tab", name="HCMUS")).to_have_attribute("aria-selected", "true")
             playwright.expect(desktop.get_by_role("button", name="Các nguồn tra cứu khác")).to_have_count(0)
@@ -800,7 +821,7 @@ def test_browser_cli_source_tabs_and_keyboard_disclosure(tmp_path, monkeypatch, 
             phone.goto(url)
             sources = phone.locator("#source-tabs > .tab-wrapper")
             hcmus = sources.get_by_role("tab", name="HCMUS")
-            d1 = sources.get_by_role("tab", name="ViRHE4QA (D1)")
+            d1 = sources.get_by_role("tab", name="Quy chế UIT (ViRHE4QA)")
             toggle = sources.get_by_role("button", name="Các nguồn tra cứu khác")
             hcmus.focus()
             phone.keyboard.press("Tab")

@@ -1,36 +1,162 @@
 """Gradio controls for the local document library."""
 
+import re
 from collections import Counter
 from html import escape
 from pathlib import Path
 
 from simcse_lab.model.encoders import MAX_LENGTH
+from simcse_lab.regulation_excerpts import joined_window
 from simcse_lab.retrieval.library import LibraryError, read_document
+
+_SVG_EXT = (
+    '<svg class="inline-ico" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'
+    '<polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
+)
+_SVG_LIST = (
+    '<svg class="inline-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>'
+    '<line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/>'
+    '<line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>'
+)
+_SVG_CHEVRON = (
+    '<svg class="inline-ico chevron-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<polyline points="6 9 12 15 18 9"/></svg>'
+)
+
+
+def _location(chunk, pdf_url):
+    if chunk["page"] is not None:
+        page = chunk["page"]
+        source = (f'<a href="{escape(pdf_url, quote=True)}#page={page}" target="_blank" '
+                  f'rel="noopener noreferrer">Mở PDF ở trang {page}</a>')
+        return f"Trang PDF {page}", source
+    first, last = chunk["line_start"], chunk["line_end"]
+    return (f"Dòng {first}" if first == last else f"Dòng {first}–{last}"), ""
+
+
+def _context(chunk, index, item, pdf_url):
+    if "article_id" not in chunk:
+        return ""
+    siblings = [index.chunks[i] for i in index.groups[chunk["article_id"]]
+                if index.chunks[i]["page"] == chunk["page"]]
+    text, start, end = joined_window(chunk, siblings)
+    if start == 0 and end == len(text):
+        return ""
+    # The join only traverses verified overlaps within the same physical page or TXT segment.
+    left, right = chunk["char_start"] - start, chunk["char_end"] + len(text) - end
+    covered = [row for row in siblings if left <= row["char_start"] < row["char_end"] <= right
+               and row["clause"] == chunk["clause"]
+               and text[row["char_start"] - left:row["char_end"] - left] == row["text"]]
+    if not covered:
+        return ""
+    span = dict(chunk, line_start=min(row["line_start"] for row in covered),
+                line_end=max(row["line_end"] for row in covered))
+    location, link = _location(span, pdf_url)
+    before = text[:start].rstrip("\n")
+    matched = text[start:end]
+    after = text[end:].lstrip("\n")
+    plain_cls = " is-plain-txt" if (chunk["page"] is None and chunk["article"] is None) else ""
+    parts = []
+    if before:
+        parts.append(
+            f'<div class="extra-span"><span class="matched-span-tag is-muted">Phần liền trước trong cùng trang / đoạn</span>'
+            f'<p class="library-excerpt{plain_cls}">{escape(before)}</p></div>'
+        )
+    parts.append(
+        f'<div class="matched-span"><span class="matched-span-tag">Đoạn khớp truy vấn</span>'
+        f'<p class="library-excerpt{plain_cls}">{escape(matched)}</p></div>'
+    )
+    if after:
+        parts.append(
+            f'<div class="extra-span"><span class="matched-span-tag is-muted">Phần tiếp nối trong cùng trang / đoạn</span>'
+            f'<p class="library-excerpt{plain_cls}">{escape(after)}</p></div>'
+        )
+    cta = f'<div class="citation-cta"><span class="source-open-link">{link}{_SVG_EXT}</span></div>' if link else ""
+    return (
+        f'<details class="read-more library-context-drawer"><summary><span class="drawer-summary-left">'
+        f'{_SVG_LIST} Đọc thêm ngữ cảnh</span>{_SVG_CHEVRON}</summary>'
+        f'<div class="drawer-body"><div class="passage"><p class="passage-label">Nội dung đọc thêm</p>'
+        f'<div class="verbatim-context">{"".join(parts)}</div></div>'
+        f'<div class="citation-strip library-source"><div class="citation-primary">'
+        f'<span class="citation-doc">{escape(item["name"])}</span>'
+        f'<span class="citation-loc">{location}</span></div>{cta}</div></div></details>'
+    )
 
 
 def render_matches(item, index, ranked, pdf_url):
     cards = []
+    rails = []
+    coverage = re.fullmatch(r"\d+/(\d+) trang có chữ", item.get("info", ""))
+    doc_kind_label = "PDF cục bộ" if item.get("suffix") == ".pdf" else "TXT UTF-8"
+    doc_info = item.get("info", "")
+    doc_meta = f"{doc_kind_label} · {doc_info}" if doc_info else doc_kind_label
     for rank, (_, _, chunk_id) in enumerate(ranked, 1):
         chunk = index.by_chunk[chunk_id]
-        if chunk["page"] is not None:
-            page = chunk["page"]
-            location = f"Trang {page}"
-            source = f'<a href="{escape(pdf_url, quote=True)}#page={page}" target="_blank" rel="noopener">Mở trang {page}</a>'
-        else:
-            first, last = chunk["line_start"], chunk["line_end"]
-            location = f"Dòng {first}" if first == last else f"Dòng {first}–{last}"
-            source = ""
-        heading = location
-        if chunk["article"] is not None:
-            heading = f"Điều {chunk['article']}"
+        location, source = _location(chunk, pdf_url)
+        ref = location
+        heading = item["name"]
+        label_only = (chunk["page"] is not None and coverage and re.fullmatch(
+            rf"Trang\s+{chunk['page']}\s*/\s*{coverage[1]}", chunk["text"].strip(), re.IGNORECASE))
+        label = "Dòng định vị trong lớp chữ PDF" if label_only else "Đoạn được tìm thấy"
+        if chunk["article"] is not None and not label_only:
+            ref = f"Điều {chunk['article']}"
             if chunk["clause"] is not None:
-                heading += f" · Khoản {chunk['clause']}"
-        cards.append(
-            f'<article class="library-card"><h3><span class="rank-badge">{rank}</span>{heading}</h3>'
-            f'<p class="library-excerpt">{escape(chunk["text"])}</p>'
-            f'<p class="library-source">{escape(item["name"])} · {location} {source}</p></article>'
+                ref += f" · Khoản {chunk['clause']}"
+            ref += f" · {location}"
+            heading = chunk.get("title") or heading
+        kind = "PDF" if chunk["page"] is not None else "TXT"
+        context_html = _context(chunk, index, item, pdf_url) if not label_only else ""
+        has_context = bool(context_html)
+        plain_cls = " is-plain-txt" if (chunk["page"] is None and chunk["article"] is None) else ""
+        cta = f'<div class="citation-cta"><span class="source-open-link">{source}{_SVG_EXT}</span></div>' if source else ""
+        citation_strip = (
+            f'<div class="citation-strip library-source">'
+            f'<div class="citation-primary">'
+            f'<span class="citation-doc">{escape(item["name"])} · {escape(doc_meta)}</span>'
+            f'<span class="citation-loc">{escape(ref)}</span>'
+            f'</div>{cta}</div>'
         )
-    return "".join(cards)
+        drawers = f'<div class="folio-drawers">{context_html}</div>' if context_html else ""
+        active_cls = " is-active-folio" if rank == 1 else ""
+        cards.append(
+            f'<section class="topic library-card{active_cls}" data-rank="{rank}" aria-label="Kết quả {rank}">'
+            f'<details class="topic-panel"{" open" if rank == 1 else ""}>'
+            f'<summary class="topic-summary"><span class="rank" aria-label="Hạng {rank}">{rank}</span>'
+            f'<span class="topic-label"><span class="reference">{kind} · {escape(ref)}</span>'
+            f'<span role="heading" aria-level="2" class="topic-title">{escape(heading)}</span></span></summary>'
+            f'<div class="topic-body">'
+            f'<div class="folio-masthead-extra">{citation_strip}</div>'
+            f'<div class="reading-toolbar"><div class="reading-status-line">'
+            f'<span class="status-dot" aria-hidden="true"></span>'
+            f'<span class="passage-label" tabindex="-1">{label}</span></div></div>'
+            f'<div class="folio-body"><div class="passage">'
+            f'<p class="library-excerpt{plain_cls}">{escape(chunk["text"])}</p></div></div>'
+            f'{drawers}</div></details></section>'
+        )
+        submeta = '<div class="rail-submeta"><span class="signal-tag">Có ngữ cảnh liền kề</span></div>' if has_context else ""
+        rails.append(
+            f'<button type="button" class="rail-card" data-rank="{rank}" '
+            f'aria-current="{"true" if rank == 1 else "false"}" tabindex="{"0" if rank == 1 else "-1"}">'
+            f'<div class="rail-card-top"><div class="rail-rank-group">'
+            f'<span class="rank-num">{rank:02d}</span>'
+            f'<span class="rail-ref">{escape(ref)}</span></div>'
+            f'<span class="viewing-label">Đang xem</span></div>'
+            f'<span class="rail-title">{escape(heading)}</span>{submeta}</button>'
+        )
+    if not cards:
+        return ""
+    return (
+        f'<div class="folio-workspace" data-active-rank="1">'
+        f'<aside class="folio-rail" aria-label="Các đoạn tìm được trong tài liệu">'
+        f'<div class="rail-header"><span>Các đoạn tìm được</span><span>{len(cards)} đoạn</span></div>'
+        f'{"".join(rails)}</aside>'
+        f'<div class="folio-stage">{"".join(cards)}</div></div>'
+    )
 
 
 def library_pdf_route(library):
@@ -62,33 +188,48 @@ def document_library_panel(demo, library, weight):
             options.append((label, item["id"]))
         return options
 
-    gr.HTML('<header class="search-header"><h1>Tra cứu tài liệu của tôi</h1></header>', padding=False)
-    empty = gr.Markdown("Thêm PDF có lớp chữ hoặc TXT UTF-8 để bắt đầu tra cứu.", visible=False)
-    with gr.Row(elem_id="library-picker"):
-        selected = gr.Dropdown([], value=None, interactive=True,
-                               label="Tài liệu đang tra cứu", visible=False, elem_id="library-document")
-        open_upload = gr.Button("+ Thêm tài liệu", scale=0, elem_id="library-add")
-    with gr.Group(visible=False, elem_id="library-upload") as upload:
-        file = gr.File(label="PDF hoặc TXT UTF-8", file_types=[".pdf", ".txt"], type="filepath")
-        preview = gr.HTML()
-        with gr.Row():
-            add = gr.Button("Lập chỉ mục", variant="primary", interactive=False, elem_id="library-index")
-            cancel = gr.Button("Hủy", elem_id="library-cancel")
-    gr.HTML('<p id="library-import-feedback" role="status"></p>', padding=False, container=False)
-    status = gr.HTML(elem_id="library-import-status", padding=False, container=False)
-    with gr.Column(visible=False, elem_id="library-search") as search_area:
-        with gr.Row(elem_id="library-question-row"):
-            question = gr.Textbox(label="Câu hỏi về tài liệu", placeholder="Em cần nộp đơn bảo lưu trước bao lâu?",
-                                  lines=1, max_lines=3, elem_id="library-question")
-            submit = gr.Button("Tra cứu", variant="primary", scale=0, elem_id="library-submit")
-        gr.HTML('<p id="library-feedback" role="status"></p>', padding=False)
-        results = gr.HTML(elem_id="library-results", padding=False, container=False)
-        with gr.Accordion("Quản lý tài liệu", open=False):
-            rebuild = gr.Button("Lập lại chỉ mục")
+    gr.HTML(
+        '<header class="search-header">'
+        '<p class="entry-eyebrow">Thư viện cục bộ · Tìm kiếm Hybrid (SimCSE-VN + BM25)</p>'
+        '<h1>Tài liệu của tôi</h1>'
+        '<p class="intro">Chọn một tài liệu PDF có lớp chữ hoặc TXT UTF-8 đã lập chỉ mục, '
+        'hoặc thêm tài liệu mới để tra cứu các đoạn liên quan.</p></header>',
+        padding=False,
+    )
+    empty = gr.Markdown("Thêm PDF có lớp chữ hoặc TXT UTF-8 để bắt đầu tra cứu.", visible=False, elem_id="library-empty-note")
+    with gr.Column(elem_classes="library-composer"):
+        with gr.Row(elem_id="library-picker"):
+            selected = gr.Dropdown([], value=None, interactive=True,
+                                   label="Tài liệu đang tra cứu", visible=False, elem_id="library-document")
+            open_upload = gr.Button("+ Thêm tài liệu", scale=0, elem_id="library-add")
+        with gr.Group(visible=False, elem_id="library-upload") as upload:
+            gr.HTML(
+                '<div class="upload-drawer-head"><span class="upload-drawer-title">Thêm tài liệu PDF hoặc TXT UTF-8</span>'
+                '<span class="upload-drawer-sub">Giới hạn: ≤ 15 MiB · ≤ 150 trang PDF · ≤ 500.000 ký tự · Chạy hoàn toàn cục bộ</span></div>',
+                padding=False, container=False,
+            )
+            file = gr.File(label="PDF hoặc TXT UTF-8", file_types=[".pdf", ".txt"], type="filepath",
+                           elem_id="library-file")
+            preview = gr.HTML()
+            with gr.Row():
+                add = gr.Button("Lập chỉ mục", variant="primary", interactive=False, elem_id="library-index")
+                cancel = gr.Button("Hủy", elem_id="library-cancel")
+        gr.HTML('<p id="library-import-feedback" role="status"></p>', padding=False, container=False)
+        status = gr.HTML(elem_id="library-import-status", padding=False, container=False)
+        with gr.Column(visible=False, elem_id="library-search") as search_area:
+            with gr.Row(elem_id="library-question-row"):
+                question = gr.Textbox(label="Câu hỏi về tài liệu", placeholder="Nhập câu hỏi về tài liệu đang chọn…",
+                                      lines=1, max_lines=3, elem_id="library-question")
+                submit = gr.Button("Tra cứu", variant="primary", scale=0, elem_id="library-submit")
+            gr.HTML('<p id="library-feedback" role="status"></p>', padding=False)
+            results = gr.HTML('<div id="library-response"></div>', elem_id="library-results", padding=False, container=False)
+            with gr.Accordion("Quản lý tài liệu", open=False, elem_id="library-manage-accordion"):
+                rebuild = gr.Button("Lập lại chỉ mục")
     token = gr.Textbox(visible=False)
 
-    def notice(message):
-        return f'<p class="library-notice" role="status">{escape(message)}</p>'
+    def notice(message, *, tone="info"):
+        suffix = f" is-{tone}" if tone != "info" else ""
+        return f'<p class="library-notice{suffix}" role="status">{escape(message)}</p>'
 
     def read_upload(payload):
         # Gradio still validates the upload path with preprocess=False and preserves FileData.
@@ -100,7 +241,7 @@ def document_library_panel(demo, library, weight):
 
     open_upload.click(
         lambda: (gr.update(visible=True), ""), outputs=[upload, status], queue=False, api_name=False,
-    ).then(fn=None, js="() => window.uniSearchLibrary.focus('#library-upload input[type=file]')", api_name=False)
+    ).then(fn=None, js="() => window.uniSearchLibrary.focusUpload()", api_name=False)
     cancel.click(
         lambda: (gr.update(visible=False), None, "", "", gr.update(interactive=False)),
         outputs=[upload, file, preview, status, add], queue=False, api_name=False,
@@ -114,10 +255,10 @@ def document_library_panel(demo, library, weight):
         try:
             document = read_upload(payload)
             excerpt = next(section.strip() for section in document.sections if section.strip())[:360]
-            yield (f'<p><strong>{escape(document.name)}</strong> · {document.page_info}</p>'
+            yield (f'<p><strong>{escape(document.name)}</strong> · {escape(document.page_info)}</p>'
                    f'<p class="library-excerpt">{escape(excerpt)}</p>', gr.update(interactive=True))
         except (LibraryError, OSError) as exc:
-            yield notice(str(exc) if isinstance(exc, LibraryError) else "Không mở được tệp đã chọn."), gr.update(interactive=False)
+            yield notice(str(exc) if isinstance(exc, LibraryError) else "Không mở được tệp đã chọn.", tone="error"), gr.update(interactive=False)
 
     preview_event = file.change(preview_file, file, [preview, add], trigger_mode="always_last",
                                 api_name=False, preprocess=False,
@@ -133,11 +274,11 @@ def document_library_panel(demo, library, weight):
             item, created = library.add(read_upload(payload))
         except (LibraryError, OSError, ValueError, RuntimeError) as exc:
             message = str(exc) if isinstance(exc, LibraryError) else "Không lập được chỉ mục. Hãy thử tệp khác hoặc thử lại."
-            yield (notice(message), gr.skip(), gr.skip(), gr.skip(), gr.skip(), gr.update(interactive=True),
+            yield (notice(message, tone="error"), gr.skip(), gr.skip(), gr.skip(), gr.skip(), gr.update(interactive=True),
                    gr.skip(), gr.update(interactive=True), gr.update(interactive=True))
             return
         message = (f"Đã thêm tài liệu · {item['info']}." if created else "Đã chọn tài liệu trong thư viện.")
-        yield (notice(message), gr.update(choices=choices(), value=item["id"], visible=True),
+        yield (notice(message, tone="success" if created else "info"), gr.update(choices=choices(), value=item["id"], visible=True),
                gr.update(visible=False), gr.update(visible=True), gr.update(visible=False),
                gr.update(value=None, interactive=True), "",
                gr.update(interactive=False), gr.update(interactive=True))
@@ -164,8 +305,10 @@ def document_library_panel(demo, library, weight):
     selected.input(fn=None, js="() => { window.uniSearchLibrary.clearNotice(); return []; }", api_name=False)
 
     def search(query, doc_id, request):
-        query = query.strip()
         try:
+            if not isinstance(query, str) or not isinstance(request, str) or len(request) != 36:
+                raise LibraryError("Yêu cầu tra cứu không hợp lệ. Hãy thử lại.")
+            query = query.strip()
             if not query:
                 raise LibraryError("Nhập câu hỏi về tài liệu để tra cứu.")
             if len(query) > 2500 or library.encoder.count_tokens(query) > MAX_LENGTH:
@@ -174,22 +317,39 @@ def document_library_panel(demo, library, weight):
             scores = next(index.score([query]))
             ranked, _ = index.rank(scores, "hybrid", weight=weight, k=3, scale_degenerate_excerpt_scores=True)
             pdf_url = f"./library-pdf/{item['id']}"
-            body = render_matches(item, index, ranked, pdf_url)
+            method = "BM25" if weight == 1 else "SimCSE-VN" if weight == 0 else "Hybrid"
+            format_note = ""
+            if item["suffix"] == ".pdf":
+                cov = re.fullmatch(r"(\d+)/(\d+) trang có chữ", item.get("info", ""))
+                mixed = cov and int(cov[1]) < int(cov[2])
+                note_cls = "match-notice" if mixed else "scope-guidance"
+                extra = f" ({int(cov[2]) - int(cov[1])} trang ảnh scan chưa có lớp chữ đọc được; không dùng OCR)." if mixed else "."
+                format_note = f'<p class="{note_cls}" role="status">Chỉ tra cứu lớp chữ đã lập chỉ mục · {escape(item["info"])}{extra}</p>'
+            summary = (f'<p class="sent-query"><strong>{escape(item["name"])}</strong> · {escape(query)}</p>'
+                       f'<div class="result-tools"><span><strong>{len(ranked)} đoạn văn bản</strong> · {method}'
+                       f'{(" · " + escape(item["info"])) if item.get("info") else ""}</span></div>')
+            body = (f'{summary}{format_note}{render_matches(item, index, ranked, pdf_url)}' if ranked else
+                    notice("Chưa có kết quả trong tài liệu đã chọn. Hãy thử từ khóa khác."))
         except (LibraryError, OSError, ValueError, RuntimeError) as exc:
-            body = notice(str(exc) if isinstance(exc, LibraryError) else "Không tra cứu được. Hãy thử lại.")
-        return (f'<div class="library-response" hidden data-request="{escape(request, quote=True)}" '
-                f'data-document="{escape(doc_id or "", quote=True)}">{body}</div>')
+            body = notice(str(exc) if isinstance(exc, LibraryError) else "Không tra cứu được. Hãy thử lại.", tone="error")
+        return (f'<div class="library-response" hidden data-request="{escape(str(request), quote=True)}" '
+                f'data-document="{escape(str(doc_id or ""), quote=True)}">{body}</div>')
 
     gr.on(triggers=[submit.click, question.submit], fn=search, inputs=[question, selected, token], outputs=results,
-          js="(question, id) => [question, id, window.uniSearchLibrary.start(id)]",
-          trigger_mode="always_last", show_progress="hidden", api_name=False)
+          trigger_mode="always_last", show_progress="hidden", api_name="search_document", show_api=False,
+          preprocess=False)
 
     def reindex(doc_id):
         yield notice("Đang lập lại chỉ mục…")
         try:
             library.rebuild(doc_id)
-            yield notice("Đã lập lại chỉ mục. Bạn có thể tra cứu lại.")
+            yield notice("Đã lập lại chỉ mục. Bạn có thể tra cứu lại.", tone="success")
         except (LibraryError, OSError, ValueError, RuntimeError) as exc:
-            yield notice(str(exc) if isinstance(exc, LibraryError) else "Không lập lại được chỉ mục. Hãy thử lại.")
+            yield notice(str(exc) if isinstance(exc, LibraryError) else "Không lập lại được chỉ mục. Hãy thử lại.", tone="error")
 
-    rebuild.click(reindex, selected, status, trigger_mode="once", concurrency_id="document-import", api_name=False)
+    rebuild_event = rebuild.click(
+        reindex, selected, status, trigger_mode="once", concurrency_id="document-import", api_name=False,
+        js="(id) => { window.uniSearchLibrary.beginReindex(); return [id]; }",
+    )
+    rebuild_event.success(fn=None, js="() => window.uniSearchLibrary.endReindex(false)", api_name=False)
+    rebuild_event.failure(fn=None, js="() => window.uniSearchLibrary.endReindex(true)", api_name=False)

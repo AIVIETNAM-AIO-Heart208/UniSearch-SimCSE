@@ -6,6 +6,8 @@ import argparse
 import json
 import platform
 import re
+import subprocess
+import sys
 import tempfile
 import unicodedata
 from collections import defaultdict
@@ -13,12 +15,14 @@ from collections.abc import Iterator
 from hashlib import sha256
 from html import escape
 from pathlib import Path
+from types import ModuleType
 
-from apps import app
 from experiments.application.compare_clause_scope import evidence_path
 from simcse_lab.retrieval.search import RetrievalIndex
 
 CONTROL = Path("experiments/application/results/clause-scope-pilot")
+# This commit contains the working-tree renderer used to produce the frozen control.
+CONTROL_RENDERER = "2db202119ce0bb61ed087865053532c7e0b9bbf9"
 # Manually classified from the wording before replay. Used only for reporting.
 PILOT_SLICES = {
     "edition_2021": ("pilot-01", "pilot-03", "pilot-05"),
@@ -98,14 +102,14 @@ def html_view(question: str, message: str, body: str) -> bytes:
             f'<h1>{escape(question)}</h1><p role="status">{escape(message)}</p>{body}</main></body></html>').encode()
 
 
-def compare(index: ReplayIndex, row: dict, config: dict, html_dir: Path) -> dict:
+def compare(index: ReplayIndex, row: dict, config: dict, html_dir: Path, app: ModuleType) -> dict:
     question, control = row["question"], row["variants"]["A"]
     ranked, cosine = index.rank(index.scores[question], "hybrid", weight=config["weight"])
     expected = list(map(list, zip(row["article_order"], row["article_scores"], row["selected_chunks"]["A"])))
     accepted = cosine >= config["threshold"]
     if ranked != expected or len(ranked) != 51 or cosine != control["cosine"] or accepted != control["accepted"]:
         raise ValueError(f"{row['qid']}: frozen retrieval or confidence mismatch")
-    body, _, warning = app.answer(index, question, config["weight"], config["threshold"], show_reasons=False)
+    body, _, warning = app.answer(index, question, config["weight"], config["threshold"])
     baseline = app.group_results(index, ranked)
     year = requested_edition(question)
     views = {"current": baseline, "requested": prefer_edition(baseline, year)}
@@ -118,7 +122,7 @@ def compare(index: ReplayIndex, row: dict, config: dict, html_dir: Path) -> dict
         page = html_view(question, warning, content)
         digest = sha256(page).hexdigest()
         primary = groups[0][0][0]
-        steps = evidence_path(row, groups[0], index, accepted)
+        steps = evidence_path(row, groups[0], index, accepted, edition_body=app._edition_body)
         if name == "current" and (content != body or digest != control["view_sha256"]
                                   or steps != control["evidence_path"] or primary["chunk_id"] != control["primary_chunk_id"]):
             raise ValueError(f"{row['qid']}: displayed control differs from the archived run")
@@ -138,6 +142,32 @@ def outcomes(rows: list[dict]) -> dict:
     result["lost"] = sorted(set(result["current_visible"]) - set(result["requested_visible"]))
     result["changed_html"] = [r["qid"] for r in rows if r["views"]["current"]["sha256"] != r["views"]["requested"]["sha256"]]
     return result
+
+
+def _control_sources(manifest):
+    paths = ("apps/app.py", "apps/search.css", "src/simcse_lab/regulation_excerpts.py")
+    sources = {}
+    for path in paths:
+        raw = subprocess.check_output(["git", "show", f"{CONTROL_RENDERER}:{path}"])
+        expected = manifest["run"]["source_sha256"][path]
+        for candidate in (raw, raw.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")):
+            if sha256(candidate).hexdigest() == expected:
+                sources[path] = candidate
+                break
+        else:
+            raise ValueError(f"Frozen renderer does not match its digest: {path}")
+    return sources
+
+
+def _archived_module(name, path, content):
+    """Keep the historical renderer separate from the active application imports."""
+    module = ModuleType(name)
+    sys.modules[name] = module
+    try:
+        exec(compile(content, path, "exec"), module.__dict__)
+    finally:
+        sys.modules.pop(name)
+    return module
 
 
 def run(output: Path) -> None:
@@ -167,13 +197,15 @@ def run(output: Path) -> None:
     if [c["chunk_id"] for c in chunks] != manifest["raw_score_chunk_order"]:
         raise ValueError("Raw score order differs from the corpus")
     index = ReplayIndex(chunks, rows)
+    sources = _control_sources(manifest)
+    excerpt_path = "src/simcse_lab/regulation_excerpts.py"
+    excerpts = _archived_module("_edition_control_excerpts", excerpt_path, sources[excerpt_path])
+    app = _archived_module("_edition_control_app", "apps/app.py", sources["apps/app.py"])
+    app.render_excerpt = excerpts.render_excerpt
     html_dir = output / "html"
     html_dir.mkdir()
-    css = Path("apps/search.css").read_bytes()
-    if sha256(css).hexdigest() != manifest["run"]["source_sha256"]["apps/search.css"]:
-        raise ValueError("Control stylesheet differs from the pilot")
-    (html_dir / "search.css").write_bytes(css)
-    cases = [compare(index, r, config, html_dir) for r in rows]
+    (html_dir / "search.css").write_bytes(sources["apps/search.css"])
+    cases = [compare(index, r, config, html_dir, app) for r in rows]
     for case in cases:
         case["slice"] = subsets[case["qid"]]
     report = {
@@ -181,10 +213,12 @@ def run(output: Path) -> None:
         "input_sha256": {k: digest for k, (_, digest) in files.items()},
         "control_summary_sha256": sha256((CONTROL / "summary.json").read_bytes()).hexdigest(),
         "python": platform.python_version(),
-        "source_sha256": {p.name: sha256(p.read_bytes()).hexdigest() for p in (
-            Path(__file__), Path("experiments/application/compare_clause_scope.py"), Path("apps/app.py"),
-            Path("apps/search.css"), Path("src/simcse_lab/regulation_excerpts.py"), Path("src/simcse_lab/retrieval/search.py")
-        )},
+        "source_sha256": {
+            **{Path(path).name: sha256(blob).hexdigest() for path, blob in sources.items()},
+            **{p.name: sha256(p.read_bytes()).hexdigest() for p in (
+                Path(__file__), Path("experiments/application/compare_clause_scope.py"),
+                Path("src/simcse_lab/retrieval/search.py"))},
+        },
         "overall": outcomes(cases), "slices": {s: outcomes([r for r in cases if r["slice"] == s]) for s in PILOT_SLICES},
         "cases": cases,
     }

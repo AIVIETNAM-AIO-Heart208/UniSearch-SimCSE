@@ -153,29 +153,30 @@ def test_app_group_order_plain_text_and_warning():
     rendered, baseline, status = answer(index, "a <fixture>")
     assert "Chưa cấu hình ngưỡng" in status
     assert rendered.count("<section ") == 2
-    assert rendered.index("Điều 3") < rendered.index("Điều 1")
-    assert "Điều 4" in rendered and "ChatGPT" not in rendered
-    assert "bản chép từ bản scan" not in rendered and "Điểm SimCSE-VN 1,000" in rendered
+    assert rendered.index("Điều 1") < rendered.index("Điều 3")
+    assert "Điều 4" in rendered and "Bản ChatGPT chép từ scan" in rendered
+    assert "Điểm SimCSE-VN 1,000" in rendered
     assert "&lt;fixture&gt;" in baseline
     index.vectors = index.vectors.copy()
     index.vectors[:, 0] = 0
     results, lexical, status = answer(index, "a <fixture>", weight=0.5, threshold=0.8)
     assert results and "Độ tin cậy thấp đối với trích đoạn hạng đầu của Hybrid" in status
-    assert 'class="topic-panel" open' not in results and 'class="topic-panel" open' in lexical
+    assert 'class="topic-panel" open' not in results and 'class="topic-panel" open' not in lexical
     assert "trích đoạn hạng đầu của SimCSE-VN" in answer(index, "fixture", threshold=0.8)[2]
 
 
-def test_reasons_use_each_displayed_chunk_cosine_after_grouping(monkeypatch):
+def test_reasons_use_the_retrieved_chunk_cosine_after_grouping(monkeypatch):
     index = fixture_index()
     scores = ([10., -6., 4., 5., 5.], [-0.10, 0.95, 0.8, 0.5, 0.5])
     monkeypatch.setattr(index, "score", lambda _: iter([scores]))
     ranked, lexical, _ = answer(index, "a", weight=0.5, edition="hcmus-qcdt-2021", cohort="K24")
     for html in (ranked, lexical):
-        first, _, alternatives = html.partition('<details class="edition">')
-        assert "Điểm khớp với câu hỏi: -0,10." in first
+        first = html.split("</section>", 1)[0]
+        assert "Cosine của đoạn trích: -0,10." in first
+        alternatives = first.split('<details class="edition">', 1)[1]
         edition = next(block for block in alternatives.split('<details class="edition">')
                        if block.startswith("<summary>Quy chế 2026 · Điều 3 · Khoản 1"))
-        assert "Điểm khớp với câu hỏi: 0,80." in edition.split("</details>", 1)[0]
+        assert "Cosine" not in edition.split("</details>", 1)[0]
         assert "0,95" not in html
     assert "thứ tự kết quả dựa trên điểm BM25" in lexical
     assert "thứ tự kết quả dựa trên điểm BM25" not in ranked
@@ -187,15 +188,16 @@ def test_reasons_use_each_displayed_chunk_cosine_after_grouping(monkeypatch):
     (0.5, "Điểm Hybrid 1,000"),
     (1, "Điểm BM25 10,000"),
 ])
-def test_rank_badge_uses_the_leading_article_before_edition_display_order(monkeypatch, weight, badge):
+def test_rank_score_and_primary_card_belong_to_the_same_article(monkeypatch, weight, badge):
     index = fixture_index()
     scores = ([10., -6., 4., 5., 5.], [-0.10, 0.95, 0.8, 0.5, 0.5])
     monkeypatch.setattr(index, "score", lambda _: iter([scores]))
     ranked, lexical, _ = answer(index, "a", weight=weight)
     for html, expected in ((ranked, badge), (lexical, "Điểm BM25 10,000")):
-        header = html.split('<summary class="topic-summary">', 1)[1].split("</summary>", 1)[0]
-        assert f'<span class="rank-badge">{expected}</span>' in header
-        assert "Quy chế 2026" in header and "của Quy chế 2021" in header
+        card = html.split("</section>", 1)[0]
+        header = card.split('<summary class="topic-summary">', 1)[1].split("</summary>", 1)[0]
+        assert f'<span class="rank-badge">{expected}</span>' in card.split('class="read-more result-reason"', 1)[1]
+        assert "Quy chế 2021" in header and "Điểm" not in header
 
 
 def test_comparison_edition_does_not_raise_a_cohorts_rank_score(monkeypatch):
@@ -221,6 +223,82 @@ def test_pure_bm25_warning_uses_first_article_with_signal(monkeypatch):
     ranked, _, notice = answer(index, "a", weight=1, threshold=0.7, cohort="Tra cứu chung")
     assert "Độ tin cậy thấp" in notice and "Điều 3" in notice
     assert 'class="topic-panel" open' not in ranked
+
+
+def test_hcmus_method_leader_and_warning_are_independent(monkeypatch):
+    index = fixture_index()
+    scores = ([10., 1., 2., 1., 3.], [0.10, 0.20, 0.90, 0.50, 0.60])
+    monkeypatch.setattr(index, "score", lambda _: iter([scores]))
+    ranked, lexical, _ = answer(index, "a", weight=0.25, threshold=0.80)
+    assert 'data-chunk="b0"' in ranked.split("</section>", 1)[0]
+    assert '<span class="reference">Quy chế 2021 · Điều 1 · Khoản 1</span>' in lexical.split('</section>', 1)[0]
+    assert 'class="topic-panel" open' in ranked
+    assert 'class="topic-panel" open' not in lexical
+    assert "trích đoạn hạng đầu của BM25" in lexical
+    assert "trích đoạn hạng đầu của BM25" not in ranked
+
+
+@pytest.mark.parametrize(("cosine", "opened"), [(0.61, False), (0.62, True), (0.63, True)])
+def test_hcmus_threshold_includes_equality_in_both_methods(monkeypatch, cosine, opened):
+    index = fixture_index()
+    monkeypatch.setattr(index, "score", lambda _: iter([([10.] + [0.] * 4, [cosine] * 5)]))
+    ranked, lexical, _ = answer(index, "a", weight=0.6, threshold=0.62)
+    for html in (ranked, lexical):
+        assert ('class="topic-panel" open' in html) == opened
+        assert ("Độ tin cậy thấp" in html) != opened
+
+
+def test_hcmus_toc_links_both_printed_clause_occurrences_in_source_order():
+    root = Path(__file__).resolve().parents[1]
+    corpus = prepare_corpus(root, lambda text: len(text.split()), {"hcmus-qcdt-2021"})
+    index = RetrievalIndex(corpus, FixtureEncoder(), tokenize=str)
+    from simcse_lab.regulation_excerpts import load_article_sources
+
+    sources = load_article_sources(root, {"hcmus-qcdt-2021"})
+    first_id = "hcmus-qcdt-2021:dieu-8:khoan-3:1"
+    second_id = "hcmus-qcdt-2021:dieu-8:khoan-3:2"
+    chunk = next(item for item in corpus if item["clause_id"] == second_id)
+    html = render_groups([[(chunk, 0.7)]], index, sources=sources)
+    assert "Xem các Khoản của Điều 8" in html
+    assert html.index(f'data-clause="{first_id}"') < html.index(f'data-clause="{second_id}"')
+    assert "Khoản 3 (lần 1)" in html and "Khoản 3 (lần 2)" in html
+    assert "Về đoạn được tìm thấy" in html
+
+
+def test_verified_source_drops_the_next_page_header_and_rejects_a_changed_clause_id():
+    from simcse_lab.regulation_excerpts import load_article_sources, source_window
+
+    root = Path(__file__).resolve().parents[1]
+    corpus = prepare_corpus(root, lambda text: len(text.split()), {"hcmus-qcdt-2021"})
+    sources = load_article_sources(root, {"hcmus-qcdt-2021"})
+    chunk = next(c for c in corpus if c["article"] == 6 and c["clause"] == 3)
+    source = sources[chunk["article_id"]]
+    clause_id, start, end = source_window(chunk, source)
+    assert clause_id == chunk["clause_id"]
+    assert source.pages(start, end) == (4, 4)
+    assert source_window(dict(chunk, clause_id=clause_id + ":changed"), source) is None
+
+
+def test_unrecognized_layout_keeps_text_and_d1_does_not_merge_across_bad_overlap():
+    from apps.app import _d1_source_windows
+    from simcse_lab.regulation_excerpts import render_context
+
+    chunk = {"article": 15, "article_title": "Điểm", "clause": 2}
+    content = "Điểm trung bình   Xếp loại/hạng\nTừ 9 đến 10 Xuất sắc\nChú thích: & < 5\n$$\nA = x + y\n$$"
+    html = render_context(content, chunk)
+    assert "Chú thích: &amp; &lt; 5" in html and "A = x + y" in html
+    assert "<math" not in html and "<table" not in html
+
+    def window(start, text):
+        return dict(char_start=start, char_end=start + len(text), text=text)
+
+    from hashlib import sha256
+
+    assert _d1_source_windows([window(0, "abc"), window(1, "bcde"), window(7, "xy")]) == (["abcde", "xy"], False)
+    assert _d1_source_windows([window(0, "abc"), window(1, "BU")]) == (["abc", "BU"], False)
+    full = "abc\nxyz"
+    assert _d1_source_windows([window(0, "abc"), window(4, "xyz")],
+                              sha256(full.encode()).hexdigest()) == ([full], True)
 
 
 def test_d1_filters_no_signal_before_cutoff_and_confidence(monkeypatch):
@@ -267,9 +345,11 @@ def test_only_a_prioritized_graduation_topic_gets_a_selection_badge(monkeypatch)
     question = "Điều kiện xét tốt nghiệp là gì?"
     ranked, lexical, _ = answer(index, question, weight=0.6, edition=clause["doc_id"], cohort="K24")
     for html, method in ((ranked, "Hybrid"), (lexical, "BM25")):
-        headers = html.split('<summary class="topic-summary">')[1:]
+        cards = html.split('</section>')
+        headers = [card.split('<summary class="topic-summary">')[1] for card in cards[:2]]
         assert '<span class="rank-badge">Chọn theo khóa</span>' in headers[0].split("</summary>", 1)[0]
-        assert f'<span class="rank-badge">Điểm {method} ' in headers[1].split("</summary>", 1)[0]
+        assert f'<span class="rank-badge">Điểm {method} ' in cards[1].split('class="read-more result-reason"', 1)[1]
+        assert "Chọn theo khóa" not in headers[1]
     general, _, _ = answer(index, question, weight=0.6, cohort="Tra cứu chung")
     assert '<span class="rank-badge">Chọn theo điều kiện tốt nghiệp</span>' in general
     newer, _, _ = answer(index, question, weight=0.6, edition="hcmus-qcdt-2026", cohort="K26 trở đi")
@@ -292,7 +372,8 @@ def test_keyword_tab_only_lists_topics_with_evidence_and_keeps_the_other_edition
     _, lexical, _ = answer(index, "a", weight=0.6)
     assert lexical.count("<section ") == 1
     assert "Quy chế 2026" in lexical and "Quy chế 2021" in lexical
-    assert "Khớp từ khóa" in lexical
+    assert 'data-chunk="a0"' in lexical.split("</section>", 1)[0]
+    assert "Điều cùng chủ đề" in lexical
     assert "Điều 5" not in lexical
 
 
@@ -362,19 +443,24 @@ def test_2021_grade_tables_and_formula_follow_printed_rows():
 
 
 def test_title_match_offers_opening_clause_separately():
+    from simcse_lab.regulation_excerpts import ArticleSource
+
     base = fixture_index().chunks[0]
-    heading = dict(base, article_title="Hoãn thi", text="Điều 1. Hoãn thi", clause=None, char_start=0,
-                   char_end=14, chunk_id="title")
-    opening = dict(base, text="1. Nội dung của Khoản một.", clause=1, char_start=20, char_end=46)
+    title, clause = "Điều 1. Hoãn thi", "1. Nội dung của Khoản một."
+    position = len(title) + 1
+    heading = dict(base, article_title="Hoãn thi", text=title, clause=None, char_start=0,
+                   char_end=len(title), chunk_id="title")
+    opening = dict(base, text=clause, clause=1, char_start=position, char_end=position + len(clause))
+    source = ArticleSource(title + "\n" + clause,
+                           {None: (0, position, None), "a:khoan-1": (position, position + len(clause), 1)}, ())
     index = RetrievalIndex([opening, heading], FixtureEncoder(), tokenize=str)
-    html = render_groups([[(heading, 1.)]], index)
+    html = render_groups([[(heading, 1.)]], index, sources={"a": source})
     assert '<span class="reference">Quy chế 2021 · Điều 1</span>' in html
-    assert "Đọc Khoản 1 ở đầu Điều</summary><p>1. Nội dung của Khoản một." in html
+    assert "Khớp tiêu đề Điều." in html
+    assert "Xem các Khoản của Điều 1" in html and "1. Nội dung của Khoản một." in html
     scores = ([0., 0.], [0.12, 0.81])
-    html = render_groups([[(heading, 1.)]], index, scores=scores)
-    passage, _, below = html.partition('</details></details></div>')
-    assert "Điểm khớp với câu hỏi: 0,12." in passage
-    assert "Điểm khớp với câu hỏi: 0,81." in below and "tiêu đề Điều" in below
+    html = render_groups([[(heading, 1.)]], index, scores=scores, sources={"a": source})
+    assert "Cosine của tiêu đề Điều: 0,81." in html and "0,12" not in html
 
 
 def test_regulation_ignores_signing_decision_and_preserves_offsets():
@@ -504,7 +590,7 @@ def test_gradio_local_api():
         assert results and baseline
         for html in (results, baseline):
             assert "thực tập tốt nghiệp/dự án tốt nghiệp" in html
-            assert "91/QĐ-KHTN" in html and "ChatGPT" not in html
+            assert "91/QĐ-KHTN" in html and "Bản ChatGPT chép từ scan" in html
             assert "https://drive.google.com/file/d/1jNYskZmwL866hip7yL9AHlBuLOb9y1xJ/view" in html
             assert "Bị thay thế" in html
         assert "Chưa cấu hình ngưỡng" in status
@@ -512,10 +598,154 @@ def test_gradio_local_api():
         d1_html = client.predict("đầu", "Tra cứu chung", api_name="/search_d1")
         assert 'data-query="đầu"' in d1_html
         assert '<span class="rank-badge">Điểm SimCSE-VN 0,830</span>' in d1_html
-        assert "d1:1" in d1_html and "Điểm khớp với câu hỏi: 0,83." in d1_html
+        assert "d1:1" in d1_html and "Cosine của đoạn trích: 0,83." in d1_html
         assert "&lt;Đoạn&gt; đầu và cuối" in d1_html and "ViRHE4QA" in d1_html
         assert "Chưa xác định văn bản" in d1_html and "train.xlsx" not in d1_html
         assert "Điều None" not in d1_html and "QĐ" not in d1_html
         assert "Nhập câu hỏi D1" in client.predict("  ", "Tra cứu chung", api_name="/search_d1")
     finally:
         demo.close()
+
+
+def test_prioritized_graduation_card_keeps_original_citation_and_toc_markers(monkeypatch):
+    from simcse_lab.regulation_excerpts import ArticleSource
+
+    index = fixture_index()
+    c1 = index.by_chunk["a0"]
+    c2 = index.by_chunk["a1"]
+    t1 = "1. Sinh viên được xét tốt nghiệp khi có đủ các điều kiện sau: a) Tích lũy đủ."
+    t2 = "2. Quy trình ban hành quyết định công nhận tốt nghiệp."
+    full = f"Điều 1. Xét tốt nghiệp\n{t1}\n{t2}"
+    s1 = full.index(t1)
+    s2 = full.index(t2)
+    c1.update(article=1, article_title="Xét tốt nghiệp", clause=1, clause_id="a:khoan-1",
+              text=t1, char_start=s1, char_end=s1 + len(t1))
+    c2.update(article=1, article_title="Xét tốt nghiệp", clause=2, clause_id="a:khoan-2",
+              text=t2, char_start=s2, char_end=s2 + len(t2))
+    source = ArticleSource(
+        full,
+        {None: (0, s1, None), "a:khoan-1": (s1, s2, 1), "a:khoan-2": (s2, len(full), 2)},
+        (),
+        "hcmus-qcdt-2021",
+    )
+    monkeypatch.setattr(index, "score", lambda _: iter([([1., 5., 0., 0., 0.], [0.80, 0.72, 0.1, 0.1, 0.1])]))
+    ranked, _, _ = answer(index, "Điều kiện xét tốt nghiệp là gì?", weight=0.6, threshold=0.62,
+                          edition="hcmus-qcdt-2021", cohort="K24", sources={"a": source})
+    card = ranked.split("</section>", 1)[0]
+    assert 'class="match-notice info-notice"' in ranked
+    assert "Khoản 1 · Có đoạn được ưu tiên" in card
+    assert "Khoản 2 · Có đoạn được tìm thấy" in card
+    assert "Về đoạn ưu tiên" in card
+    assert "Chưa xác định được vị trí trong PDF" in card
+    reason_block = card.split('class="read-more result-reason"', 1)[1]
+    assert "Chữ trích từ PDF" in reason_block
+    assert "Điều 1 · Khoản 2</span>" not in reason_block and "· Điều 1 · Khoản 2 của Quy chế 2021" in reason_block
+    assert "Cosine của đoạn truy xuất ban đầu (Điều 1 · Khoản 2): 0,72." in reason_block
+    assert "Cosine của đoạn ưu tiên dùng để xét cảnh báo (Điều 1 · Khoản 1): 0,80." in reason_block
+    assert "dưới ngưỡng cảnh báo" not in reason_block
+    assert reason_block.count("Xem các Khoản của Điều") == 0
+
+    low_ranked, _, _ = answer(index, "Điều kiện xét tốt nghiệp là gì?", weight=0.6, threshold=0.85,
+                              edition="hcmus-qcdt-2021", cohort="K24", sources={"a": source})
+    assert 'class="match-notice"' in low_ranked
+    assert "vẫn được mở dù dưới ngưỡng cảnh báo." in low_ranked
+
+
+def test_bm25_empty_state_includes_sent_scope_line():
+    index = fixture_index()
+    _, lexical, _ = answer(index, "khongkhopxyz", weight=0.6, threshold=0.62, cohort="Tra cứu chung")
+    assert '<p class="sent-query"><strong>Tra cứu chung · Quy chế 2021 và 2026</strong> · khongkhopxyz</p>' in lexical
+    assert 'class="empty-keywords"' in lexical
+
+
+def test_folio_split_markup_has_unique_ids_valid_aria_and_clause_sources():
+    import re
+    from simcse_lab.regulation_excerpts import load_article_sources
+
+    root = Path(__file__).resolve().parents[1]
+    corpus = prepare_corpus(root, lambda text: len(text.split()), {"hcmus-qcdt-2021"})
+    index = RetrievalIndex(corpus, FixtureEncoder(), tokenize=str)
+    sources = load_article_sources(root, {"hcmus-qcdt-2021"})
+    ranked, lexical, _ = answer(index, "tổ chức lớp học phần phản hồi Điều 8", weight=0.6, threshold=0.62,
+                                edition="hcmus-qcdt-2021", cohort="K24", sources=sources)
+    combined = ranked + "\n" + lexical
+    ids = re.findall(r'\bid="([^"]+)"', combined)
+    assert len(ids) == len(set(ids)), f"Duplicate IDs found: {ids}"
+    controls = re.findall(r'\baria-controls="([^"]+)"', combined)
+    assert controls and set(controls).issubset(set(ids))
+    assert 'class="folio-rail"' in ranked and 'class="folio-stage"' in ranked
+    assert 'class="clause-quickbar"' in ranked
+    # Duplicate Khoản 3 in Điều 8 has distinct IDs in both TOC and quickbar
+    d8_chunk = next(item for item in corpus if item["clause_id"] == "hcmus-qcdt-2021:dieu-8:khoan-3:2")
+    d8_html = render_groups([[(d8_chunk, 0.7)]], index, sources=sources)
+    assert d8_html.count('data-clause="hcmus-qcdt-2021:dieu-8:khoan-3:1"') == 2
+    assert d8_html.count('data-clause="hcmus-qcdt-2021:dieu-8:khoan-3:2"') == 2
+    # Every clause panel carries its own citation strip and concise heading
+    panels = d8_html.split('class="clause-panel passage"')[1:]
+    assert len(panels) >= 4 and all('class="citation-strip source-line"' in p for p in panels)
+    assert 'class="reading-heading-anchor" tabindex="-1">Điều 8 · Khoản 3 (lần 1)</h3>' in d8_html
+    assert "Nội dung đọc thêm ·" not in d8_html
+    assert '<details class="scope"><summary>Áp dụng theo khóa tuyển sinh <svg class="inline-ico chevron-ico"' in ranked
+
+
+def test_verified_index_cache_preserves_exact_vectors_and_invalidates_on_tamper(tmp_path):
+    import numpy as np
+    from apps.app import _cached_retrieval_index
+
+    class CountingFixtureEncoder(FixtureEncoder):
+        device = "cpu"
+        embedding_size = 2
+
+        def __init__(self):
+            self.calls = 0
+
+        def encode(self, texts, batch_size=16):
+            self.calls += 1
+            return super().encode(texts, batch_size=batch_size)
+
+    chunks = fixture_index().chunks
+    encoder = CountingFixtureEncoder()
+    snapshot = {"config.json": "abc123", "pytorch_model.bin": "def456"}
+    cache_dir = tmp_path / ".index-cache"
+
+    first, hit1 = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+    )
+    assert not hit1 and encoder.calls == 1
+    cache_files = list(cache_dir.glob("fixture-*.npz"))
+    assert len(cache_files) == 1
+
+    second, hit2 = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+    )
+    assert hit2 and encoder.calls == 1
+    assert np.array_equal(first.vectors, second.vectors)
+    assert first.terms == second.terms
+    q = ["điều kiện xét tốt nghiệp"]
+    s1, s2 = next(first.score(q)), next(second.score(q))
+    assert s1 == s2 and first.rank(s1, "hybrid", weight=0.6) == second.rank(s2, "hybrid", weight=0.6)
+
+    # Corrupt cached vectors without updating checksum -> automatic verified rebuild
+    calls_before = encoder.calls
+    with np.load(cache_files[0], allow_pickle=False) as saved:
+        tampered = {k: saved[k] for k in saved.files}
+    tampered["vectors"] = tampered["vectors"] + 1.0
+    np.savez(cache_files[0], **tampered)
+    rebuilt, hit3 = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=snapshot, batch_size=16, tokenize=str
+    )
+    assert not hit3 and encoder.calls == calls_before + 1
+    assert np.array_equal(first.vectors, rebuilt.vectors)
+
+    # Snapshot change -> cache miss & rebuild
+    _, hit4 = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot={"config.json": "changed"},
+        batch_size=16, tokenize=str
+    )
+    assert not hit4 and encoder.calls == calls_before + 2
+
+    # Non-dict snapshot (e.g. monkeypatched unit tests) -> bypass cache cleanly
+    _, hit5 = _cached_retrieval_index(
+        chunks, encoder, cache_dir=cache_dir, name="fixture", snapshot=None, batch_size=16, tokenize=str
+    )
+    assert not hit5 and encoder.calls == calls_before + 3

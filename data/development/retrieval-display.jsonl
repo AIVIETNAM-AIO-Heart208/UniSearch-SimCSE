@@ -1,0 +1,4 @@
+{"qid":"display-01","cohort":"K26 trở đi","question":"Nếu mọi môn đã qua, trước hôm xét tốt nghiệp mình còn phải thỏa những điều kiện nào?","clause_ids":["hcmus-qcdt-2026:dieu-19:khoan-1"],"evidence":["Tích lũy đủ","không đang trong thời gian bị kỷ luật","Thỏa các quy định tại quy chế này"]}
+{"qid":"display-02","cohort":"K24","question":"Theo quy chế 2026, kết quả xếp loại theo điểm trung bình tích lũy đọc ở đâu?","clause_ids":["hcmus-qcdt-2021:dieu-15:khoan-2"],"evidence":["Điểm trung bình","QĐ 91/QĐ-KHTN"]}
+{"qid":"display-03","cohort":"K26 trở đi","question":"Đọc cả công thức điểm trung bình và bảng phân hạng, em phải mở phần nào của văn bản đang chọn?","clause_ids":["hcmus-qcdt-2026:dieu-16:khoan-3"],"evidence":["Cách tính điểm trung bình và xếp loại","Điểm trung bình","Xếp loại/hạng"]}
+{"qid":"display-04","cohort":"Tra cứu chung","question":"Nhà trường có cho mang thú cưng vào thư viện vào các ngày nghỉ không?","clause_ids":[],"evidence":[]}

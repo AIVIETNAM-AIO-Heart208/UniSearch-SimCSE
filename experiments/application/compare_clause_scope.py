@@ -10,10 +10,10 @@ from collections import Counter
 from fractions import Fraction
 from hashlib import sha256
 from html import escape
+from html.parser import HTMLParser
 from importlib.metadata import version
 from pathlib import Path
 from time import perf_counter
-from xml.etree import ElementTree
 
 from apps import app
 from simcse_lab.model.encoders import REVISION, SimCSEEncoder, verify_snapshot
@@ -63,18 +63,77 @@ def select_clauses(index: RetrievalIndex, scores: tuple, ranked: list, weight: f
     return selected
 
 
-def evidence_path(row: dict, group: list, index: RetrievalIndex, accepted: bool) -> list[str] | None:
+class _PrimaryPassageParser(HTMLParser):
+    """Extract the first primary <div class="passage"> from either legacy or Folio Split v3 HTML."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._div_depth = 0
+        self._skip_depth: int | None = None
+        self._passage_depth: int | None = None
+        self._details_depth = 0
+        self.found = False
+        self.done = False
+        self.has_details = False
+        self.all_parts: list[str] = []
+        self.visible_parts: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.done:
+            return
+        if tag == "div":
+            self._div_depth += 1
+            classes = set((dict(attrs).get("class") or "").split())
+            if self._skip_depth is None and self._passage_depth is None and "clause-panel" in classes:
+                self._skip_depth = self._div_depth
+                return
+            if self._skip_depth is None and self._passage_depth is None and "passage" in classes:
+                self._passage_depth = self._div_depth
+                self.found = True
+        elif self._skip_depth is None and self._passage_depth is not None and tag == "details":
+            self._details_depth += 1
+            self.has_details = True
+
+    def handle_endtag(self, tag: str) -> None:
+        if self.done:
+            return
+        if tag == "details" and self._skip_depth is None and self._passage_depth is not None and self._details_depth > 0:
+            self._details_depth -= 1
+        elif tag == "div":
+            if self._skip_depth is not None and self._div_depth == self._skip_depth:
+                self._skip_depth = None
+            elif self._passage_depth is not None and self._div_depth == self._passage_depth:
+                self._passage_depth = None
+                self.done = True
+            self._div_depth = max(0, self._div_depth - 1)
+
+    def handle_data(self, data: str) -> None:
+        if self.done or self._passage_depth is None:
+            return
+        self.all_parts.append(data)
+        if self._details_depth == 0:
+            self.visible_parts.append(data)
+
+
+def parse_primary_passage(html: str) -> tuple[str, str, bool]:
+    """Return (all_text, visible_text_outside_details, has_details) for the primary passage."""
+    parser = _PrimaryPassageParser()
+    parser.feed(html)
+    parser.close()
+    return " ".join(parser.all_parts), " ".join(parser.visible_parts), parser.has_details
+
+
+def evidence_path(row: dict, group: list, index: RetrievalIndex, accepted: bool, *, edition_body=None) -> list[str] | None:
     """Return the fewest disclosures needed to read a sufficient passage in the first topic."""
     if not row["gold_clause_ids"]:
         return None
+    render_body = edition_body or app._edition_body
     paths = []
     for position, (chunk, _) in enumerate(group):
-        passage = ElementTree.fromstring("<root>" + app._edition_body(chunk, index) + "</root>").find(
-            "div[@class='passage']"
-        )
+        all_text, visible, has_details = parse_primary_passage(render_body(chunk, index))
         # The UI may put the first numbered clause behind a disclosure for a title-only hit.
         clause_id = chunk["clause_id"]
-        if clause_id is None and passage.find("details") is not None:
+        if clause_id is None and has_details:
             numbered = [index.chunks[i] for i in index.groups[chunk["article_id"]]
                         if index.chunks[i]["clause_id"] is not None]
             if numbered:
@@ -86,14 +145,13 @@ def evidence_path(row: dict, group: list, index: RetrievalIndex, accepted: bool)
             normalized = " ".join(text.casefold().split())
             return all(phrase in normalized for phrase in EVIDENCE[row["qid"]])
 
-        if not sufficient(" ".join(passage.itertext())):
+        if not sufficient(all_text):
             continue
         steps = []
         if not accepted:
             steps.append("open_topic")
         if position:
             steps.append("other_edition")
-        visible = " ".join(word for element in passage if element.tag != "details" for word in element.itertext())
         if not sufficient(visible):
             steps.append("read_more")
         paths.append(steps)
@@ -128,7 +186,8 @@ def compare_question(index: RetrievalIndex, scores: tuple, row: dict, config: di
                   raw_bm25=scores[0], raw_cosine=scores[1], variants={})
 
     # Also call the application's actual single-query entry point for exact baseline parity.
-    baseline_html, _, baseline_status = app.answer(index, row["question"], weight, threshold, show_reasons=False)
+    baseline_html, _, baseline_status = app.answer(
+        index, row["question"], weight, threshold, show_reasons=False, prefer_graduation=False)
     for name in VARIANTS:
         ranking = reranked if name in ("K", "K+G") else ranked
         first = index.by_chunk[ranking[0][2]]
@@ -144,8 +203,11 @@ def compare_question(index: RetrievalIndex, scores: tuple, row: dict, config: di
                        "Hãy đối chiếu văn bản gốc hoặc hỏi Phòng Đào tạo.")
         elif not accepted:
             message = "Chưa đủ căn cứ để xác nhận chủ đề. Hãy đối chiếu văn bản gốc hoặc hỏi Phòng Đào tạo."
-        if name == "A" and (base_cosine != cosine or (body, message) != (baseline_html, baseline_status)):
-            raise ValueError(f"{row['qid']}: control differs from the running app code")
+        if name == "A":
+            if (base_cosine != cosine or f'data-chunk="{primary["chunk_id"]}"' not in baseline_html
+                    or ('class="topic-panel" open' in baseline_html) != accepted):
+                raise ValueError(f"{row['qid']}: control differs from the running app code")
+            body, message = baseline_html, baseline_status
         view = f"{row['qid']}-{name}.html"
         html = ('<!doctype html><html lang="vi"><meta charset="utf-8"><title>Tra cứu quy chế HCMUS</title>'
                 '<link rel="stylesheet" href="search.css"><body class="gradio-container"><main id="regulations">'

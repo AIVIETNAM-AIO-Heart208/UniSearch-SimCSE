@@ -33,6 +33,46 @@ def test_sufficient_passage_can_require_opening_topic_edition_and_excerpt(monkey
     assert evidence_path(row, [(recent, 1)], None, True) is None
 
 
+def test_evidence_path_parses_live_folio_split_html_without_leaking_hidden_panels():
+    from apps import app
+    from simcse_lab.regulation_excerpts import ArticleSource
+
+    t1 = "1. Bảng điểm theo từng học phần và phát kèm theo bằng tốt nghiệp."
+    t2 = "2. Nội dung khác của Điều 19."
+    full = f"Điều 19. Tốt nghiệp\n{t1}\n{t2}"
+    s1, s2 = full.index(t1), full.index(t2)
+    meta = {"title": "Quy chế đào tạo trình độ đại học", "so_hieu": "3087/QĐ-KHTN", "ngay_ban_hanh": "2026-09-29"}
+    c1 = {
+        **meta,
+        "chunk_id": "hcmus-qcdt-2026:dieu-19:0001", "doc_id": "hcmus-qcdt-2026",
+        "article_id": "hcmus-qcdt-2026:dieu-19", "article": 19, "article_title": "Tốt nghiệp",
+        "clause": 1, "clause_id": "hcmus-qcdt-2026:dieu-19:khoan-1",
+        "text": t1, "char_start": s1, "char_end": s1 + len(t1),
+    }
+    c2 = {
+        **meta,
+        "chunk_id": "hcmus-qcdt-2026:dieu-19:0002", "doc_id": "hcmus-qcdt-2026",
+        "article_id": "hcmus-qcdt-2026:dieu-19", "article": 19, "article_title": "Tốt nghiệp",
+        "clause": 2, "clause_id": "hcmus-qcdt-2026:dieu-19:khoan-2",
+        "text": t2, "char_start": s2, "char_end": s2 + len(t2),
+    }
+    index = SimpleNamespace(chunks=[c1, c2], groups={"hcmus-qcdt-2026:dieu-19": [0, 1]})
+    source = ArticleSource(
+        full,
+        {None: (0, s1, None), c1["clause_id"]: (s1, s2, 1), c2["clause_id"]: (s2, len(full), 2)},
+        (),
+        "hcmus-qcdt-2026",
+    )
+    row = {"qid": "pilot-05", "gold_clause_ids": [c1["clause_id"]]}
+    body = lambda chunk, idx: app._edition_body(chunk, idx, sources={"hcmus-qcdt-2026:dieu-19": source})
+    # Primary c1 contains full evidence immediately; hidden clause panels do not break parsing.
+    assert evidence_path(row, [(c1, 1.0)], index, True, edition_body=body) == []
+    assert evidence_path(row, [(c1, 1.0)], index, False, edition_body=body) == ["open_topic"]
+    # Primary c2 does NOT contain evidence even though c1's hidden clause-panel is present in the HTML.
+    row_c2 = {"qid": "pilot-05", "gold_clause_ids": [c2["clause_id"]]}
+    assert evidence_path(row_c2, [(c2, 1.0)], index, True, edition_body=body) is None
+
+
 def test_published_pilot_can_replay_both_rankers_and_all_decisions_without_the_model():
     root = Path(__file__).resolve().parents[1]
     directory = root / "experiments/application/results/clause-scope-pilot"
